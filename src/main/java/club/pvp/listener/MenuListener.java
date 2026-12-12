@@ -13,7 +13,8 @@ public final class MenuListener implements Listener {
         if (event.getInventory().getHolder() instanceof Menu menu) {
             if (!menu.isEditable()) {
                 event.setCancelled(true);
-            } else if (event.getClickedInventory() != event.getInventory() || event.isShiftClick()) {
+            } else if (event.getClickedInventory() != event.getInventory()
+                    || (!event.getClick().isLeftClick() && !event.getClick().isRightClick())) {
                 event.setCancelled(true);
             }
             if (event.getClickedInventory() == event.getInventory() && event.getCurrentItem() != null) {
