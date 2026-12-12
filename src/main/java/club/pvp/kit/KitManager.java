@@ -20,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public final class KitManager {
@@ -45,6 +46,14 @@ public final class KitManager {
 
     public Kit get(String name) {
         return kits.get(name.toLowerCase());
+    }
+
+    public Kit getFlexible(String input) {
+        Kit kit = get(input);
+        if (kit != null) {
+            return kit;
+        }
+        return get(input.toLowerCase(Locale.ROOT).replace('_', ' ').trim());
     }
 
     public Kit byDisplay(String display) {

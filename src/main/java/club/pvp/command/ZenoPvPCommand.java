@@ -15,6 +15,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -166,7 +167,7 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                     Msg.send(sender, "§cUnknown category. Use normal or subtiers.");
                     return;
                 }
-                if (plugin.kits().get(args[1]) != null) {
+                if (plugin.kits().getFlexible(String.join(" ", Arrays.copyOfRange(args, 1, args.length))) != null) {
                     Msg.send(sender, "§cA kit with that name already exists.");
                     return;
                 }
@@ -197,7 +198,7 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                     Msg.send(sender, "§cUsage: /zpvp savekit <kit> — saves your current inventory, armor and offhand as the kit for everyone");
                     return;
                 }
-                Kit kit = plugin.kits().get(args[1]);
+                Kit kit = plugin.kits().getFlexible(String.join(" ", Arrays.copyOfRange(args, 1, args.length)));
                 if (kit == null) {
                     Msg.send(sender, "§cUnknown kit. Create it first with /zpvp createkit.");
                     return;
@@ -225,12 +226,12 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                     Msg.send(sender, "§cUsage: /zpvp kitarena <kit> <normal|terrain>");
                     return;
                 }
-                Kit kit = plugin.kits().get(args[1]);
+                Kit kit = plugin.kits().getFlexible(String.join(" ", Arrays.copyOfRange(args, 1, args.length - 1)));
                 if (kit == null) {
                     Msg.send(sender, "§cUnknown kit.");
                     return;
                 }
-                ArenaType type = ArenaType.parse(args[2]);
+                ArenaType type = ArenaType.parse(args[args.length - 1]);
                 if (type == null) {
                     Msg.send(sender, "§cUnknown arena type. Use normal or terrain.");
                     return;
@@ -248,7 +249,7 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                     Msg.send(sender, "§cUsage: /zpvp kiticon <kit> — hold the item you want as the icon");
                     return;
                 }
-                Kit kit = plugin.kits().get(args[1]);
+                Kit kit = plugin.kits().getFlexible(String.join(" ", Arrays.copyOfRange(args, 1, args.length)));
                 if (kit == null) {
                     Msg.send(sender, "§cUnknown kit.");
                     return;
@@ -416,15 +417,24 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
             return List.of("normal", "subtiers").stream()
                     .filter(s -> s.startsWith(args[2].toLowerCase(Locale.ROOT))).toList();
         }
-        if (args.length == 3 && (args[0].equalsIgnoreCase("kitarena")
-                || args[0].equalsIgnoreCase("kiticon")
+        if (args.length >= 2 && (args[0].equalsIgnoreCase("kiticon")
                 || args[0].equalsIgnoreCase("savekit"))) {
             return plugin.kits().kits().keySet().stream()
-                    .filter(s -> s.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
+                    .map(s -> s.replace(' ', '_'))
+                    .filter(s -> s.startsWith(String.join("_", Arrays.copyOfRange(args, 1, args.length))
+                            .toLowerCase(Locale.ROOT)))
+                    .toList();
         }
-        if (args.length == 4 && args[0].equalsIgnoreCase("kitarena")) {
+        if (args.length >= 2 && args[0].equalsIgnoreCase("kitarena")) {
+            if (args.length == 2 || !List.of("normal", "terrain").contains(args[args.length - 1].toLowerCase(Locale.ROOT))) {
+                return plugin.kits().kits().keySet().stream()
+                        .map(s -> s.replace(' ', '_'))
+                        .filter(s -> s.startsWith(String.join("_", Arrays.copyOfRange(args, 1, args.length))
+                                .toLowerCase(Locale.ROOT)))
+                        .toList();
+            }
             return List.of("normal", "terrain").stream()
-                    .filter(s -> s.startsWith(args[3].toLowerCase(Locale.ROOT))).toList();
+                    .filter(s -> s.startsWith(args[args.length - 1].toLowerCase(Locale.ROOT))).toList();
         }
         return List.of();
     }
