@@ -34,6 +34,15 @@ public final class MatchManager {
     private final ZenoPvPPlugin plugin;
     private final Map<UUID, Match> byPlayer = new HashMap<>();
     private final List<Match> matches = new ArrayList<>();
+    private final List<EndListener> endListeners = new ArrayList<>();
+
+    public interface EndListener {
+        void onMatchEnd(Match match, int winnerTeam);
+    }
+
+    public void addEndListener(EndListener listener) {
+        endListeners.add(listener);
+    }
 
     public MatchManager(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
@@ -485,6 +494,10 @@ public final class MatchManager {
 
         ArenaInstance instance = match.instance();
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> plugin.arenas().release(instance), 100L);
+
+        for (EndListener listener : endListeners) {
+            listener.onMatchEnd(match, winnerTeam);
+        }
     }
 
     private void cleanupPlayer(Match match, Player p) {

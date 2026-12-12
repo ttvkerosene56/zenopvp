@@ -35,3 +35,6 @@ commands:
   discord:
     description: Join our Discord
     usage: /discord
+  tournament:
+    description: Join or leave the current tournament
+    usage: /tournament <join|leave|info>

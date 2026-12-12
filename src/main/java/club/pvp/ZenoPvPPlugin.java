@@ -19,9 +19,11 @@ import club.pvp.lobby.LobbyManager;
 import club.pvp.listener.MatchListener;
 import club.pvp.match.MatchManager;
 import club.pvp.command.PartyCommand;
+import club.pvp.command.TournamentCommand;
 import club.pvp.party.PartyListener;
 import club.pvp.party.PartyManager;
 import club.pvp.kit.PlayerKits;
+import club.pvp.tournament.TournamentManager;
 import club.pvp.util.ServerTuning;
 import club.pvp.util.Settings;
 import club.pvp.queue.QueueManager;
@@ -54,6 +56,7 @@ public final class ZenoPvPPlugin extends JavaPlugin {
     private TabListTags tabListTags;
     private EloManager eloManager;
     private DuelManager duelManager;
+    private TournamentManager tournamentManager;
 
     @Override
     public void onEnable() {
@@ -76,6 +79,7 @@ public final class ZenoPvPPlugin extends JavaPlugin {
         tabListTags = new TabListTags(this);
         eloManager = new EloManager(this);
         duelManager = new DuelManager(this);
+        tournamentManager = new TournamentManager(this);
 
         getServer().getPluginManager().registerEvents(new MenuListener(), this);
         getServer().getPluginManager().registerEvents(new LobbyListener(this), this);
@@ -123,6 +127,11 @@ public final class ZenoPvPPlugin extends JavaPlugin {
         getCommand("duelaccept").setExecutor(duelCommand);
         getCommand("dueldeny").setExecutor(duelCommand);
 
+        TournamentCommand tournamentCommand = new TournamentCommand(this);
+        PluginCommand tcmd = getCommand("tournament");
+        tcmd.setExecutor(tournamentCommand);
+        tcmd.setTabCompleter(tournamentCommand);
+
         getCommand("discord").setExecutor(new DiscordCommand());
         getServer().getPluginManager().registerEvents(new AdvancementListener(), this);
 
@@ -147,4 +156,5 @@ public final class ZenoPvPPlugin extends JavaPlugin {
     public VipListener vip() { return vipListener; }
     public EloManager elo() { return eloManager; }
     public DuelManager duels() { return duelManager; }
+    public TournamentManager tournaments() { return tournamentManager; }
 }
