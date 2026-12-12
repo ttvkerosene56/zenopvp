@@ -2,16 +2,19 @@ package club.pvp.party;
 
 import club.pvp.ZenoPvPPlugin;
 import club.pvp.kit.Kit;
+import club.pvp.menu.KitLayout;
 import club.pvp.menu.Menu;
 import club.pvp.util.Items;
 import club.pvp.util.Msg;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 
 import java.util.ArrayList;
@@ -64,66 +67,67 @@ public final class PartyListener {
     }
 
     private void openDecisionMenu(Player player, Party party) {
-        Menu menu = new Menu(3, "§8Party Setup");
-        int slot = 0;
-        for (UUID id : party.members()) {
-            if (slot > 8) {
-                break;
-            }
-            menu.item(slot++, head(id, party, player, null));
+        Menu menu = new Menu(4, "§5★ Manage Party");
+        boolean leader = party.isLeader(player.getUniqueId());
+
+        menu.item(11, chestplate(Color.WHITE, "§f§lFFA",
+                List.of("§7Every member fights alone", "§eClick to pick participants")));
+        menu.item(15, chestplate(Color.fromRGB(0x1D5FD1), "§9§lSplit",
+                List.of("§7Blue team against red team", "§eClick to set up teams")));
+
+        menu.item(27, Items.build(Material.ENDER_PEARL, leader ? "§c§lDisband Party" : "§c§lLeave Party",
+                List.of(leader ? "§7Click to disband" : "§7Click to leave"), null, null));
+
+        ItemStack members = head(player.getUniqueId(), party, player, null);
+        ItemMeta membersMeta = members.getItemMeta();
+        membersMeta.setDisplayName("§d§lMembers §7(" + party.size() + ")");
+        List<String> names = new ArrayList<>();
+        for (String name : party.memberNames()) {
+            names.add("§7• §f" + name);
         }
-        menu.item(11, Items.build(Material.BLUE_CONCRETE, "§9§lSplit",
-                List.of("§7Split the party into a blue and a red team",
-                        "§eClick to set up teams"), null, null));
-        menu.item(15, Items.build(Material.IRON_AXE, "§c§lFFA",
-                List.of("§7Free for all: every member fights alone",
-                        "§eClick to pick participants"), null, null));
-        if (party.isLeader(player.getUniqueId())) {
-            menu.item(22, Items.build(Material.BARRIER, "§c§lDisband Party",
-                    List.of("§7Click to disband"), null, null));
-        } else {
-            menu.item(22, Items.build(Material.OAK_DOOR, "§c§lLeave Party",
-                    List.of("§7Click to leave"), null, null));
-        }
+        membersMeta.setLore(names);
+        members.setItemMeta(membersMeta);
+        menu.item(31, members);
+
+        menu.item(35, Items.build(Material.SPYGLASS, "§e§lInvite Players",
+                List.of("§7Click for the invite command"), null, null));
+
         menu.onClick((event) -> {
-            ItemStack item = event.getCurrentItem();
-            if (item == null) {
-                return;
-            }
-            Material type = item.getType();
-            if (type == Material.PLAYER_HEAD) {
-                UUID id = uuidFromHead(item);
-                if (id != null && id.equals(player.getUniqueId()) && !party.isLeader(id)) {
-                    player.closeInventory();
+            int clicked = event.getSlot();
+            if (clicked == 11 || clicked == 15) {
+                if (!party.isLeader(player.getUniqueId())) {
+                    Msg.send(player, "§cOnly the party leader can set up games.");
+                    return;
+                }
+                if (clicked == 11) {
+                    party.setupFfa();
+                    openFfaMenu(player, party);
+                } else {
+                    party.setupSplit();
+                    openSplitMenu(player, party);
+                }
+            } else if (clicked == 27) {
+                player.closeInventory();
+                if (party.isLeader(player.getUniqueId())) {
+                    plugin.parties().disband(party);
+                } else {
                     plugin.parties().leave(player);
-                    Msg.send(player, "§eYou left the party.");
                 }
-                return;
-            }
-            boolean leader = party.isLeader(player.getUniqueId());
-            if (type == Material.BLUE_CONCRETE) {
-                if (!leader) {
-                    Msg.send(player, "§cOnly the party leader can set up games.");
-                    return;
-                }
-                party.setupSplit();
-                openSplitMenu(player, party);
-            } else if (type == Material.IRON_AXE) {
-                if (!leader) {
-                    Msg.send(player, "§cOnly the party leader can set up games.");
-                    return;
-                }
-                party.setupFfa();
-                openFfaMenu(player, party);
-            } else if (type == Material.BARRIER && leader) {
+            } else if (clicked == 35) {
                 player.closeInventory();
-                plugin.parties().disband(party);
-            } else if (type == Material.OAK_DOOR && !leader) {
-                player.closeInventory();
-                plugin.parties().leave(player);
+                Msg.send(player, "§7Invite players with §e/party invite <player>");
             }
         });
+        menu.fill(Items.build(Material.GRAY_STAINED_GLASS_PANE, " ", null, null, null));
         menu.open(player);
+    }
+
+    private ItemStack chestplate(Color color, String name, List<String> lore) {
+        ItemStack item = Items.build(Material.LEATHER_CHESTPLATE, name, lore, null, null);
+        LeatherArmorMeta meta = (LeatherArmorMeta) item.getItemMeta();
+        meta.setColor(color);
+        item.setItemMeta(meta);
+        return KitLayout.clean(item);
     }
 
     private void openSplitMenu(Player player, Party party) {
@@ -361,16 +365,5 @@ public final class PartyListener {
         }
         head.setItemMeta(meta);
         return head;
-    }
-
-    private UUID uuidFromHead(ItemStack item) {
-        ItemMeta meta = item.getItemMeta();
-        if (meta instanceof SkullMeta skull) {
-            org.bukkit.OfflinePlayer owner = skull.getOwningPlayer();
-            if (owner != null) {
-                return owner.getUniqueId();
-            }
-        }
-        return null;
     }
 }

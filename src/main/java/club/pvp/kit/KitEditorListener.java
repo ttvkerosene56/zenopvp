@@ -1,6 +1,7 @@
 package club.pvp.kit;
 
 import club.pvp.ZenoPvPPlugin;
+import club.pvp.menu.KitLayout;
 import club.pvp.menu.Menu;
 import club.pvp.queue.QueueManager;
 import club.pvp.util.Items;
@@ -72,7 +73,7 @@ public final class KitEditorListener implements Listener {
         } else {
             page = pageRaw;
         }
-        Menu menu = new Menu(3, "§9Select Kit");
+        Menu menu = new Menu(KitLayout.ROWS, "§9⚒ Select Kit");
         String editLore = "§eClick to edit your own loadout";
         Map<Integer, Kit> bySlot = new HashMap<>();
         Set<Integer> used = new HashSet<>();
@@ -89,7 +90,7 @@ public final class KitEditorListener implements Listener {
                 }
             }
         } else {
-            int topSlot = 1;
+            int topSlot = 10;
             for (String name : QueueManager.topRow()) {
                 Kit kit = plugin.kits().get(name);
                 if (kit == null || kit.name().startsWith("sub:")) {
@@ -106,8 +107,8 @@ public final class KitEditorListener implements Listener {
             }
             if (vanilla != null && !vanilla.isSubtier() && !vanilla.isCustom()) {
                 placed.add(displayKey(vanilla));
-                bySlot.put(13, vanilla);
-                menu.item(13, selectIcon(vanilla, editLore));
+                bySlot.put(KitLayout.VANILLA_SLOT, vanilla);
+                menu.item(KitLayout.VANILLA_SLOT, selectIcon(vanilla, editLore));
             }
             Kit spear = plugin.kits().get("spearmace");
             if (spear == null) {
@@ -115,8 +116,8 @@ public final class KitEditorListener implements Listener {
             }
             if (spear != null && !spear.isSubtier() && !spear.isCustom()) {
                 placed.add(displayKey(spear));
-                bySlot.put(18, spear);
-                menu.item(18, selectIcon(spear, editLore));
+                bySlot.put(KitLayout.SPEAR_SLOT, spear);
+                menu.item(KitLayout.SPEAR_SLOT, selectIcon(spear, editLore));
             }
             for (Kit kit : plugin.kits().kits().values()) {
                 if (!kit.isSubtier() && !kit.isCustom() && !placed.contains(displayKey(kit))) {
@@ -124,9 +125,9 @@ public final class KitEditorListener implements Listener {
                 }
             }
         }
-        menu.item(22, discItem(page));
+        menu.item(KitLayout.DISC_SLOT, KitLayout.pageDisc(page));
         menu.onClick((event) -> {
-            if (event.getSlot() == 22) {
+            if (event.getSlot() == KitLayout.DISC_SLOT) {
                 event.setCancelled(true);
                 openSelect(player, (page + 1) % 2);
                 return;
@@ -137,7 +138,7 @@ public final class KitEditorListener implements Listener {
                 openEditor(player, selected);
             }
         });
-        menu.fill(Items.build(FILLER, " ", null, null, null));
+        KitLayout.frame(menu);
         menu.open(player);
     }
 
@@ -146,8 +147,8 @@ public final class KitEditorListener implements Listener {
         if (kit == null || placed.contains(displayKey(kit))) {
             return;
         }
-        for (int slot = 0; slot < 27; slot++) {
-            if (slot == 13 || slot == 18 || slot == 22 || used.contains(slot)) {
+        for (int slot : kit.isSubtier() ? KitLayout.SUBTIER_SLOTS : KitLayout.EXTRA_SLOTS) {
+            if (used.contains(slot)) {
                 continue;
             }
             used.add(slot);
@@ -163,16 +164,7 @@ public final class KitEditorListener implements Listener {
         ItemMeta meta = icon.getItemMeta();
         meta.setLore(List.of(editLore));
         icon.setItemMeta(meta);
-        return icon;
-    }
-
-    private ItemStack discItem(int page) {
-        if (page == 1) {
-            return Items.build(Material.MUSIC_DISC_CAT, "§6Kit Pages",
-                    List.of("§7Main Kits", "§b► Subkits"), null, null);
-        }
-        return Items.build(Material.MUSIC_DISC_CAT, "§6Kit Pages",
-                List.of("§e► Main Kits", "§7Subkits"), null, null);
+        return KitLayout.clean(icon);
     }
 
     private static String displayKey(Kit kit) {
