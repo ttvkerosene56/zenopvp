@@ -268,9 +268,11 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                 plugin.ranks().setRank(target.getUniqueId(), Rank.VIP);
                 String name = target.getName() != null ? target.getName() : args[1];
                 Msg.send(sender, "§aGave §6VIP §ato §e" + name + "§a.");
-                if (target.isOnline() && target.getPlayer() != null
-                        && plugin.matches().get(target.getPlayer().getUniqueId()) == null) {
-                    plugin.lobby().giveLobbyItems(target.getPlayer());
+                if (target.isOnline() && target.getPlayer() != null) {
+                    if (plugin.matches().get(target.getPlayer().getUniqueId()) == null) {
+                        plugin.lobby().giveLobbyItems(target.getPlayer());
+                    }
+                    plugin.tabTags().apply(target.getPlayer());
                 }
             }
             case "unvip" -> {
@@ -285,12 +287,14 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                 plugin.ranks().setRank(target.getUniqueId(), Rank.NONE);
                 String name = target.getName() != null ? target.getName() : args[1];
                 Msg.send(sender, "§aRemoved §6VIP §afrom §e" + name + "§a.");
-                if (target.isOnline() && target.getPlayer() != null
-                        && plugin.matches().get(target.getPlayer().getUniqueId()) == null
-                        && plugin.lobby().isLobbyWorld(target.getPlayer().getWorld())) {
+                if (target.isOnline() && target.getPlayer() != null) {
                     Player t = target.getPlayer();
-                    t.getInventory().setArmorContents(null);
-                    plugin.lobby().giveLobbyItems(t);
+                    if (plugin.matches().get(t.getUniqueId()) == null
+                            && plugin.lobby().isLobbyWorld(t.getWorld())) {
+                        t.getInventory().setArmorContents(null);
+                        plugin.lobby().giveLobbyItems(t);
+                    }
+                    plugin.tabTags().apply(t);
                 }
             }
             default -> Msg.send(sender, "§7Admin: setlobby, lobbypos1, lobbypos2, lobbybackup, lobbyrestore, "

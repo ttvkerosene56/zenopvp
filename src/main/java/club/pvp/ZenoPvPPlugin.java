@@ -26,6 +26,7 @@ import club.pvp.queue.QueueManager;
 import club.pvp.ranked.EloManager;
 import club.pvp.stats.StatsManager;
 import club.pvp.vip.RankManager;
+import club.pvp.vip.TabListTags;
 import club.pvp.vip.VipListener;
 import org.bukkit.NamespacedKey;
 import org.bukkit.command.PluginCommand;
@@ -48,6 +49,7 @@ public final class ZenoPvPPlugin extends JavaPlugin {
     private PlayerKits playerKits;
     private RankManager rankManager;
     private VipListener vipListener;
+    private TabListTags tabListTags;
     private EloManager eloManager;
     private DuelManager duelManager;
 
@@ -69,6 +71,7 @@ public final class ZenoPvPPlugin extends JavaPlugin {
         playerKits = new PlayerKits(this);
         rankManager = new RankManager(this);
         vipListener = new VipListener(this);
+        tabListTags = new TabListTags(this);
         eloManager = new EloManager(this);
         duelManager = new DuelManager(this);
 
@@ -78,6 +81,10 @@ public final class ZenoPvPPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new ArenaProtectionListener(this), this);
         getServer().getPluginManager().registerEvents(kitEditor, this);
         getServer().getPluginManager().registerEvents(vipListener, this);
+        getServer().getPluginManager().registerEvents(tabListTags, this);
+        getServer().getOnlinePlayers().forEach(tabListTags::apply);
+        getServer().getScheduler().runTaskTimer(this,
+                () -> getServer().getOnlinePlayers().forEach(tabListTags::apply), 200L, 200L);
         getServer().getPluginManager().registerEvents(duelManager, this);
         getServer().getPluginManager().registerEvents(new ChatListener(this), this);
 
@@ -130,6 +137,8 @@ public final class ZenoPvPPlugin extends JavaPlugin {
     public PartyListener partyListener() { return partyListener; }
     public PlayerKits playerKits() { return playerKits; }
     public RankManager ranks() { return rankManager; }
+
+    public TabListTags tabTags() { return tabListTags; }
     public VipListener vip() { return vipListener; }
     public EloManager elo() { return eloManager; }
     public DuelManager duels() { return duelManager; }
