@@ -30,8 +30,9 @@ public final class ArenaManager {
     private static final int ROOF_THICKNESS = 3;
     private static final int NORMAL_WALL_MIN = 8;
     private static final int NORMAL_WALL_MAX = 10;
-    private static final int TERRAIN_WALL_MIN = 24;
-    private static final int TERRAIN_WALL_MAX = 26;
+    private static final int TERRAIN_WALL_MIN = 14;
+    private static final int TERRAIN_WALL_MAX = 16;
+    private static final int TERRAIN_ROOF_HEIGHT = 50;
     private static final int NORMAL_GROUND_DEPTH = 15;
     private static final int TERRAIN_GROUND_DEPTH = 24;
     private static final int AUTO_GROUND_Y = 64;
@@ -71,14 +72,15 @@ public final class ArenaManager {
 
     private void registerAuto(World world, String name, ArenaType type, int index) {
         boolean terrain = type == ArenaType.TERRAIN;
-        int half = terrain ? 12 : 8;
-        int height = terrain ? 30 : 14;
         int baseX = AUTO_BASE_X + index * AUTO_SPACING;
         int baseZ = AUTO_BASE_Z + index * AUTO_SPACING;
-        int minX = baseX - half;
-        int maxX = baseX + half;
-        int minZ = baseZ - half;
-        int maxZ = baseZ + half;
+        int west = terrain ? 25 : 8;
+        int east = terrain ? 24 : 8;
+        int height = terrain ? TERRAIN_ROOF_HEIGHT : 14;
+        int minX = baseX - west;
+        int maxX = baseX + east;
+        int minZ = baseZ - west;
+        int maxZ = baseZ + east;
         Location a = new Location(world, minX + 2.5, AUTO_GROUND_Y + 1, baseZ + 0.5, -90f, 0f);
         Location b = new Location(world, maxX - 1.5, AUTO_GROUND_Y + 1, baseZ + 0.5, 90f, 0f);
         templates.put(name.toLowerCase(), new ArenaTemplate(name, type, world.getName(),
@@ -104,9 +106,9 @@ public final class ArenaManager {
 
     public void autoDraft(Draft d, Location center, ArenaType type) {
         boolean terrain = type == ArenaType.TERRAIN;
-        int half = terrain ? 12 : 8;
-        int height = terrain ? 30 : 14;
-        int spawnOffset = terrain ? 8 : 5;
+        int half = terrain ? 25 : 8;
+        int height = terrain ? TERRAIN_ROOF_HEIGHT : 14;
+        int spawnOffset = terrain ? 23 : 5;
         int groundY = center.getBlockY() - 1;
         int x = center.getBlockX();
         int z = center.getBlockZ();
@@ -199,6 +201,12 @@ public final class ArenaManager {
                         world.getBlockAt(x + dx, y + dy, z + dz)
                                 .setBlockData(wallMaterial(t, x + dx, y - t.minY(), z + dz), false);
                     }
+                    if (terrain) {
+                        for (int y = t.minY() + h; y <= roofBase + dy + ROOF_THICKNESS; y++) {
+                            world.getBlockAt(x + dx, y + dy, z + dz)
+                                    .setBlockData(Material.BARRIER.createBlockData(), false);
+                        }
+                    }
                 } else {
                     for (int y = t.minY(); y <= t.maxY(); y++) {
                         world.getBlockAt(x + dx, y + dy, z + dz).setBlockData(
@@ -216,7 +224,8 @@ public final class ArenaManager {
                     }
                     for (int y = 0; y < ROOF_THICKNESS; y++) {
                         world.getBlockAt(x + dx, roofBase + dy + y, z + dz)
-                                .setBlockData(wallMaterial(t, x + dx, 10 + y, z + dz), false);
+                                .setBlockData(terrain ? Material.BARRIER.createBlockData()
+                                        : wallMaterial(t, x + dx, 10 + y, z + dz), false);
                     }
                 }
             }
@@ -264,8 +273,10 @@ public final class ArenaManager {
     }
 
     private int roofBase(ArenaTemplate t) {
-        int low = t.type() == ArenaType.TERRAIN ? TERRAIN_WALL_MIN : NORMAL_WALL_MIN;
-        return Math.max(t.minY() + low - 2, t.maxY() + 1);
+        if (t.type() == ArenaType.TERRAIN) {
+            return t.minY() + TERRAIN_ROOF_HEIGHT;
+        }
+        return Math.max(t.minY() + NORMAL_WALL_MIN - 2, t.maxY() + 1);
     }
 
     private int shellTop(ArenaTemplate t) {
@@ -283,6 +294,9 @@ public final class ArenaManager {
         int minH = terrain ? TERRAIN_WALL_MIN : NORMAL_WALL_MIN;
         int maxH = terrain ? TERRAIN_WALL_MAX : NORMAL_WALL_MAX;
         int natural = minH + hash(x, z, 0) % (maxH - minH + 1);
+        if (terrain) {
+            return natural;
+        }
         return Math.max(natural, roofOffset + 2 + hash(x, z, 1) % 2);
     }
 

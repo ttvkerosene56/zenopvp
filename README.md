@@ -11,7 +11,7 @@ PvP practice plugin for **Paper 1.21.11** (Java 21). Produces `ZenoPvP.jar`.
 ### Arenas
 - Operator-built templates that auto-duplicate into fresh instances per match (no reuse of a dirty map)
 - Full delete/restore cycle every match — the arena interior is griefable (crystals, TNT, water, lava all allowed), the shell is not
-- Per-type shells: **Normal** maps get short spruce/cobble walls with two random ground varieties (sand/sandstone or grass/dirt), **Terrain** maps get a ~25-block grass box with a warped dirt/coarse-dirt rim
+- Per-type shells: **Normal** maps get short spruce/cobble walls with two random ground varieties (sand/sandstone or grass/dirt), **Terrain** maps get a 50x50 grass box with a warped dirt/coarse-dirt rim, solid walls only ~15 blocks tall (so they don't block your view) and an invisible barrier shell rising to a roof 50 blocks up — full mace height without escape routes
 - Unbreakable 2-block-thick walls, 3-block barrier roof, bedrock floor — no pearl glitches
 - Kits are bound to arena types; a kit with no matching template shows as *Temporarily disabled*
 
