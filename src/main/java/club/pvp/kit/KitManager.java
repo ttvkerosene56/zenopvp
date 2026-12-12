@@ -27,7 +27,8 @@ public final class KitManager {
 
     private static final String[] SEED_KITS = { "axe.yml", "spear_mace.yml", "smp.yml", "pot.yml",
             "nethpot.yml", "mace.yml", "vanilla.yml", "uhc.yml", "sword.yml",
-            "sub-speed.yml", "sub-creeper.yml", "sub-diasmp.yml", "sub-bow.yml" };
+            "sub-speed.yml", "sub-creeper.yml", "sub-diasmp.yml", "sub-bow.yml",
+            "sub-cart_lt.yml", "sub-cart_ht.yml", "sub-diamond_crystal.yml", "sub-ogv.yml" };
 
     private final ZenoPvPPlugin plugin;
     private final Map<String, Kit> kits = new LinkedHashMap<>();

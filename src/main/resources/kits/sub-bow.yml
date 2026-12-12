@@ -12,7 +12,7 @@ kit:
       id: minecraft:bow
       count: 1
       components:
-        minecraft:enchantments: '{"minecraft:infinity":1,"minecraft:unbreaking":3}'
+        minecraft:enchantments: '{"minecraft:infinity":1,"minecraft:power":3,"minecraft:unbreaking":3}'
       schema_version: 1
     '8':
       ==: org.bukkit.inventory.ItemStack

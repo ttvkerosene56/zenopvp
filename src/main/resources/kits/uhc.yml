@@ -21,6 +21,7 @@ kit:
       count: 1
       components:
         minecraft:enchantments: '{"minecraft:piercing":1}'
+        minecraft:custom_data: '{"VV|custom_data":1b,"VV|original_hashes":{"13":1825775777,"49":1401819792,backup_tag:"VB|Protocol26_1To1_21_11",id:1340,removed:[I;]}}'
         minecraft:charged_projectiles: '[{count:1,id:"minecraft:arrow"}]'
       schema_version: 1
     '2':
@@ -59,9 +60,10 @@ kit:
       components:
         minecraft:item_model: '"minecraft:player_head"'
         minecraft:profile: '{properties:[{name:"textures",value:"ewogICJ0aW1lc3RhbXAiIDogMTczNzcwMTAwOTY3OSwKICAicHJvZmlsZUlkIiA6ICJhODY5YjY5ZmEyOTY0YjU5OGViOTBhNzY1MDcwMTk2OSIsCiAgInByb2ZpbGVOYW1lIiA6ICJwdXRzb21ldGhpbmciLAogICJzaWduYXR1cmVSZXF1aXJlZCIgOiB0cnVlLAogICJ0ZXh0dXJlcyIgOiB7CiAgICAiU0tJTiIgOiB7CiAgICAgICJ1cmwiIDogImh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNTY2YTg3NDYwMTczYWRmMDY3Y2IzNTZhZTIwMGQwMzA1MDQzNzhjNTUyZTM0MjhiNDc3NGM0YzExYTU5OWMyNCIsCiAgICAgICJtZXRhZGF0YSIgOiB7CiAgICAgICAgIm1vZGVsIiA6ICJzbGltIgogICAgICB9CiAgICB9CiAgfQp9"}]}'
-        minecraft:consumable: '{consume_seconds:1.0f,has_consume_particles:0b,on_consume_effects:[{effects:[{ambient:1b,amplifier:2b,duration:100,id:"minecraft:regeneration",show_icon:1b},{ambient:1b,duration:2400,id:"minecraft:absorption",show_icon:1b}],type:"minecraft:apply_effects"}]}'
         minecraft:use_cooldown: '{cooldown_group:"chronovaspawn:goldenhead",seconds:10.0f}'
-        minecraft:custom_name: '{extra:[{color:"gold",text:"Golden Head"},{color:"gray",text:" ("},{color:"red",text:"❤❤❤❤"},{color:"yellow",text:"❤❤"},{color:"gray",text:")"}],italic:0b,text:""}'
+        minecraft:consumable: '{consume_seconds:1.0f,has_consume_particles:0b,on_consume_effects:[{effects:[{ambient:1b,amplifier:2b,duration:100,id:"minecraft:regeneration",show_icon:1b},{ambient:1b,duration:2400,id:"minecraft:absorption",show_icon:1b}],type:"minecraft:apply_effects"}]}'
+        minecraft:custom_name: '{extra:[{color:"gold",text:"Golden Head"},{color:"gray",text:"
+          ("},{color:"red",text:"❤❤❤❤"},{color:"yellow",text:"❤❤"},{color:"gray",text:")"}],italic:0b,text:""}'
         '!minecraft:use_remainder': '{}'
       schema_version: 1
     '7':

@@ -12,7 +12,7 @@ kit:
       id: minecraft:diamond_sword
       count: 1
       components:
-        minecraft:enchantments: '{"minecraft:sharpness":5}'
+        minecraft:enchantments: '{"minecraft:sharpness":5,"minecraft:sweeping_edge":3,"minecraft:unbreaking":3}'
       schema_version: 1
     '1':
       ==: org.bukkit.inventory.ItemStack
@@ -60,7 +60,7 @@ kit:
       id: minecraft:splash_potion
       count: 1
       components:
-        minecraft:potion_contents: '{potion:"minecraft:strong_healing"}'
+        minecraft:potion_contents: '{potion:"minecraft:strong_swiftness"}'
       schema_version: 1
     '7':
       ==: org.bukkit.inventory.ItemStack
@@ -68,7 +68,7 @@ kit:
       id: minecraft:splash_potion
       count: 1
       components:
-        minecraft:potion_contents: '{potion:"minecraft:strong_healing"}'
+        minecraft:potion_contents: '{potion:"minecraft:strong_strength"}'
       schema_version: 1
     '8':
       ==: org.bukkit.inventory.ItemStack
@@ -76,7 +76,7 @@ kit:
       id: minecraft:splash_potion
       count: 1
       components:
-        minecraft:potion_contents: '{potion:"minecraft:strong_healing"}'
+        minecraft:potion_contents: '{potion:"minecraft:long_regeneration"}'
       schema_version: 1
     '9':
       ==: org.bukkit.inventory.ItemStack
@@ -84,7 +84,7 @@ kit:
       id: minecraft:splash_potion
       count: 1
       components:
-        minecraft:potion_contents: '{custom_effects:[{duration:9600,id:"minecraft:speed",show_icon:1b}],potion:"minecraft:swiftness"}'
+        minecraft:potion_contents: '{potion:"minecraft:strong_healing"}'
       schema_version: 1
     '10':
       ==: org.bukkit.inventory.ItemStack
@@ -92,7 +92,7 @@ kit:
       id: minecraft:splash_potion
       count: 1
       components:
-        minecraft:potion_contents: '{custom_effects:[{duration:9600,id:"minecraft:speed",show_icon:1b}],potion:"minecraft:swiftness"}'
+        minecraft:potion_contents: '{potion:"minecraft:strong_healing"}'
       schema_version: 1
     '11':
       ==: org.bukkit.inventory.ItemStack
@@ -100,7 +100,7 @@ kit:
       id: minecraft:splash_potion
       count: 1
       components:
-        minecraft:potion_contents: '{custom_effects:[{duration:9600,id:"minecraft:speed",show_icon:1b}],potion:"minecraft:swiftness"}'
+        minecraft:potion_contents: '{potion:"minecraft:strong_healing"}'
       schema_version: 1
     '12':
       ==: org.bukkit.inventory.ItemStack
@@ -108,7 +108,7 @@ kit:
       id: minecraft:splash_potion
       count: 1
       components:
-        minecraft:potion_contents: '{custom_effects:[{duration:9600,id:"minecraft:strength",show_icon:1b}],potion:"minecraft:strength"}'
+        minecraft:potion_contents: '{potion:"minecraft:strong_healing"}'
       schema_version: 1
     '13':
       ==: org.bukkit.inventory.ItemStack
@@ -204,7 +204,7 @@ kit:
       id: minecraft:splash_potion
       count: 1
       components:
-        minecraft:potion_contents: '{potion:"minecraft:strong_healing"}'
+        minecraft:potion_contents: '{potion:"minecraft:strong_swiftness"}'
       schema_version: 1
     '25':
       ==: org.bukkit.inventory.ItemStack
@@ -212,7 +212,7 @@ kit:
       id: minecraft:splash_potion
       count: 1
       components:
-        minecraft:potion_contents: '{potion:"minecraft:strong_healing"}'
+        minecraft:potion_contents: '{potion:"minecraft:strong_strength"}'
       schema_version: 1
     '26':
       ==: org.bukkit.inventory.ItemStack
@@ -220,7 +220,7 @@ kit:
       id: minecraft:splash_potion
       count: 1
       components:
-        minecraft:potion_contents: '{custom_effects:[{duration:9600,id:"minecraft:speed",show_icon:1b}],potion:"minecraft:swiftness"}'
+        minecraft:potion_contents: '{potion:"minecraft:long_regeneration"}'
       schema_version: 1
     '27':
       ==: org.bukkit.inventory.ItemStack
@@ -228,7 +228,7 @@ kit:
       id: minecraft:splash_potion
       count: 1
       components:
-        minecraft:potion_contents: '{custom_effects:[{duration:9600,id:"minecraft:speed",show_icon:1b}],potion:"minecraft:swiftness"}'
+        minecraft:potion_contents: '{potion:"minecraft:strong_healing"}'
       schema_version: 1
     '28':
       ==: org.bukkit.inventory.ItemStack
@@ -236,7 +236,7 @@ kit:
       id: minecraft:splash_potion
       count: 1
       components:
-        minecraft:potion_contents: '{custom_effects:[{duration:9600,id:"minecraft:speed",show_icon:1b}],potion:"minecraft:swiftness"}'
+        minecraft:potion_contents: '{potion:"minecraft:strong_healing"}'
       schema_version: 1
     '29':
       ==: org.bukkit.inventory.ItemStack
@@ -244,7 +244,7 @@ kit:
       id: minecraft:splash_potion
       count: 1
       components:
-        minecraft:potion_contents: '{custom_effects:[{duration:9600,id:"minecraft:strength",show_icon:1b}],potion:"minecraft:strength"}'
+        minecraft:potion_contents: '{potion:"minecraft:strong_healing"}'
       schema_version: 1
     '30':
       ==: org.bukkit.inventory.ItemStack
@@ -252,7 +252,7 @@ kit:
       id: minecraft:splash_potion
       count: 1
       components:
-        minecraft:potion_contents: '{custom_effects:[{duration:9600,id:"minecraft:strength",show_icon:1b}],potion:"minecraft:strength"}'
+        minecraft:potion_contents: '{potion:"minecraft:strong_healing"}'
       schema_version: 1
     '31':
       ==: org.bukkit.inventory.ItemStack
@@ -276,7 +276,7 @@ kit:
       id: minecraft:splash_potion
       count: 1
       components:
-        minecraft:potion_contents: '{potion:"minecraft:strong_healing"}'
+        minecraft:potion_contents: '{potion:"minecraft:strong_swiftness"}'
       schema_version: 1
     '34':
       ==: org.bukkit.inventory.ItemStack
@@ -284,13 +284,21 @@ kit:
       id: minecraft:splash_potion
       count: 1
       components:
-        minecraft:potion_contents: '{potion:"minecraft:strong_healing"}'
+        minecraft:potion_contents: '{potion:"minecraft:strong_strength"}'
+      schema_version: 1
+    '35':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:splash_potion
+      count: 1
+      components:
+        minecraft:potion_contents: '{potion:"minecraft:long_regeneration"}'
       schema_version: 1
   armor:
     '0':
       ==: org.bukkit.inventory.ItemStack
       DataVersion: 4671
-      id: minecraft:diamond_helmet
+      id: minecraft:diamond_boots
       count: 1
       components:
         minecraft:enchantments: '{"minecraft:protection":4,"minecraft:unbreaking":3}'
@@ -298,7 +306,7 @@ kit:
     '1':
       ==: org.bukkit.inventory.ItemStack
       DataVersion: 4671
-      id: minecraft:diamond_chestplate
+      id: minecraft:diamond_leggings
       count: 1
       components:
         minecraft:enchantments: '{"minecraft:protection":4,"minecraft:unbreaking":3}'
@@ -306,7 +314,7 @@ kit:
     '2':
       ==: org.bukkit.inventory.ItemStack
       DataVersion: 4671
-      id: minecraft:diamond_leggings
+      id: minecraft:diamond_chestplate
       count: 1
       components:
         minecraft:enchantments: '{"minecraft:protection":4,"minecraft:unbreaking":3}'
@@ -314,7 +322,7 @@ kit:
     '3':
       ==: org.bukkit.inventory.ItemStack
       DataVersion: 4671
-      id: minecraft:diamond_boots
+      id: minecraft:diamond_helmet
       count: 1
       components:
         minecraft:enchantments: '{"minecraft:protection":4,"minecraft:unbreaking":3}'
@@ -323,5 +331,5 @@ kit:
     ==: org.bukkit.inventory.ItemStack
     DataVersion: 4671
     id: minecraft:cooked_beef
-    count: 8
+    count: 5
     schema_version: 1

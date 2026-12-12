@@ -51,6 +51,7 @@ kit:
       count: 1
       components:
         minecraft:enchantments: '{"minecraft:multishot":1,"minecraft:quick_charge":3,"minecraft:unbreaking":3}'
+        minecraft:custom_data: '{"VV|custom_data":1b,"VV|original_hashes":{"13":-1080196252,"49":1516565873,backup_tag:"VB|Protocol26_1To1_21_11",id:1340,removed:[I;]}}'
         minecraft:charged_projectiles: '[{components:{"minecraft:potion_contents":{potion:"minecraft:long_slow_falling"}},count:1,id:"minecraft:tipped_arrow"},{components:{"minecraft:intangible_projectile":{},"minecraft:potion_contents":{potion:"minecraft:long_slow_falling"}},count:1,id:"minecraft:tipped_arrow"},{components:{"minecraft:intangible_projectile":{},"minecraft:potion_contents":{potion:"minecraft:long_slow_falling"}},count:1,id:"minecraft:tipped_arrow"}]'
       schema_version: 1
     '7':
