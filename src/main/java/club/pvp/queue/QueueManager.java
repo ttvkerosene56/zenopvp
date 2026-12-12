@@ -135,36 +135,43 @@ public final class QueueManager {
             }
         } else {
             Set<Integer> used = new HashSet<>();
+            Set<String> fixedDisplays = new HashSet<>();
+            int topSlot = 0;
             for (String name : TOP_ROW) {
                 Kit kit = kits.get(name);
                 if (kit == null || kit.name().startsWith("sub:")) {
                     continue;
                 }
-                int slot = freeSlot(used);
-                if (slot < 0) {
-                    break;
-                }
-                menu.item(slot, queueIcon(kits, kit, player, mine, rankOn));
+                fixedDisplays.add(displayKey(kit));
+                menu.item(topSlot++, queueIcon(kits, kit, player, mine, rankOn));
+            }
+            Kit vanilla = kits.get("vanilla");
+            if (vanilla == null) {
+                vanilla = byDisplay(kits, "vanilla");
+            }
+            if (vanilla != null && !isSubtier(vanilla) && !isCustom(vanilla)) {
+                fixedDisplays.add(displayKey(vanilla));
+                menu.item(13, queueIcon(kits, vanilla, player, mine, rankOn));
+            }
+            Kit spear = kits.get("spearmace");
+            if (spear == null) {
+                spear = byDisplay(kits, "spear mace");
+            }
+            if (spear != null && !isSubtier(spear) && !isCustom(spear)) {
+                fixedDisplays.add(displayKey(spear));
+                menu.item(45, queueIcon(kits, spear, player, mine, rankOn));
             }
             for (Kit kit : kits.kits().values()) {
                 String key = kit.name().toLowerCase(Locale.ROOT);
                 if (isSubtier(kit) || isCustom(kit) || TOP_ROW.contains(key)
-                        || key.equals("vanilla") || key.equals("spearmace")) {
+                        || fixedDisplays.contains(displayKey(kit))) {
                     continue;
                 }
-                int slot = freeSlot(used);
+                int slot = extraSlot(used);
                 if (slot < 0) {
                     break;
                 }
                 menu.item(slot, queueIcon(kits, kit, player, mine, rankOn));
-            }
-            Kit vanilla = kits.get("vanilla");
-            if (vanilla != null && !isSubtier(vanilla) && !isCustom(vanilla)) {
-                menu.item(13, queueIcon(kits, vanilla, player, mine, rankOn));
-            }
-            Kit spear = kits.get("spearmace");
-            if (spear != null && !isSubtier(spear) && !isCustom(spear)) {
-                menu.item(45, queueIcon(kits, spear, player, mine, rankOn));
             }
         }
         menu.item(49, discItem(page));
@@ -249,6 +256,29 @@ public final class QueueManager {
             }
         }
         return n;
+    }
+
+    private static String displayKey(Kit kit) {
+        return kit.display().toLowerCase(Locale.ROOT).trim();
+    }
+
+    private static Kit byDisplay(KitManager kits, String display) {
+        for (Kit kit : kits.kits().values()) {
+            if (displayKey(kit).equals(display)) {
+                return kit;
+            }
+        }
+        return null;
+    }
+
+    private int extraSlot(Set<Integer> used) {
+        for (int slot = 18; slot <= 44; slot++) {
+            if (!used.contains(slot)) {
+                used.add(slot);
+                return slot;
+            }
+        }
+        return -1;
     }
 
     private int freeSlot(Set<Integer> used) {
