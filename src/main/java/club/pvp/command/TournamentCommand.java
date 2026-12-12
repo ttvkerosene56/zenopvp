@@ -2,6 +2,7 @@ package club.pvp.command;
 
 import club.pvp.ZenoPvPPlugin;
 import club.pvp.util.Msg;
+import club.pvp.vip.Rank;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -20,7 +21,11 @@ public final class TournamentCommand implements CommandExecutor, TabCompleter {
     }
 
     private boolean canManage(CommandSender sender) {
-        return sender.isOp() || sender.hasPermission("zenopvp.admin");
+        if (sender.isOp() || sender.hasPermission("zenopvp.admin")) {
+            return true;
+        }
+        return sender instanceof Player p
+                && plugin.ranks().rank(p.getUniqueId()) == Rank.VIP;
     }
 
     @Override
@@ -29,7 +34,7 @@ public final class TournamentCommand implements CommandExecutor, TabCompleter {
         switch (sub) {
             case "host" -> {
                 if (!canManage(sender)) {
-                    Msg.send(sender, "§cOnly operators and moderators can host tournaments.");
+                    Msg.send(sender, "§cOnly VIPs, operators and moderators can host tournaments.");
                     return true;
                 }
                 if (args.length < 3) {
@@ -47,28 +52,28 @@ public final class TournamentCommand implements CommandExecutor, TabCompleter {
             }
             case "start" -> {
                 if (!canManage(sender)) {
-                    Msg.send(sender, "§cOnly operators and moderators can start tournaments.");
+                    Msg.send(sender, "§cOnly VIPs, operators and moderators can start tournaments.");
                     return true;
                 }
                 plugin.tournaments().start(sender);
             }
             case "disband" -> {
                 if (!canManage(sender)) {
-                    Msg.send(sender, "§cOnly operators and moderators can disband tournaments.");
+                    Msg.send(sender, "§cOnly VIPs, operators and moderators can disband tournaments.");
                     return true;
                 }
                 plugin.tournaments().disband(sender);
             }
             case "cancel" -> {
                 if (!canManage(sender)) {
-                    Msg.send(sender, "§cOnly operators and moderators can cancel tournaments.");
+                    Msg.send(sender, "§cOnly VIPs, operators and moderators can cancel tournaments.");
                     return true;
                 }
                 plugin.tournaments().cancel(sender);
             }
             case "broadcast" -> {
                 if (!canManage(sender)) {
-                    Msg.send(sender, "§cOnly operators and moderators can broadcast tournament invites.");
+                    Msg.send(sender, "§cOnly VIPs, operators and moderators can broadcast tournament invites.");
                     return true;
                 }
                 plugin.tournaments().broadcastJoin(sender);
