@@ -1,0 +1,259 @@
+package club.pvp.lobby;
+
+import club.pvp.PvpClubPlugin;
+import club.pvp.party.Party;
+import club.pvp.util.Items;
+import club.pvp.util.Msg;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.scheduler.BukkitRunnable;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+public final class LobbyManager {
+
+    private static final String BACKUP_FILE = "lobbybackup.yml";
+    private static final int RESTORE_BLOCKS_PER_TICK = 5000;
+
+    private final PvpClubPlugin plugin;
+    private Location lobbySpawn;
+    private boolean restoring;
+    private Location lobbyPos1;
+    private Location lobbyPos2;
+
+    public LobbyManager(PvpClubPlugin plugin) {
+        this.plugin = plugin;
+        YamlConfiguration cfg = YamlConfiguration.loadConfiguration(new File(plugin.getDataFolder(), "config.yml"));
+        lobbySpawn = Msg.readLocation(cfg, "lobby.spawn");
+        if (lobbySpawn == null) {
+            lobbySpawn = Msg.readLocation(cfg, "lobby");
+        }
+        lobbyPos1 = Msg.readLocation(cfg, "lobby.pos1");
+        lobbyPos2 = Msg.readLocation(cfg, "lobby.pos2");
+    }
+
+    public boolean isLobbySet() {
+        return lobbySpawn != null;
+    }
+
+    public Location lobbySpawn() {
+        return lobbySpawn;
+    }
+
+    public void setLobby(Location location) {
+        this.lobbySpawn = location.clone();
+        save();
+    }
+
+    public void setLobbyPos1(Location location) {
+        this.lobbyPos1 = location.clone();
+        save();
+        autoSnapshot();
+    }
+
+    public void setLobbyPos2(Location location) {
+        this.lobbyPos2 = location.clone();
+        save();
+        autoSnapshot();
+    }
+
+    private void autoSnapshot() {
+        if (regionSet()) {
+            int blocks = saveSnapshot();
+            if (blocks >= 0) {
+                plugin.getLogger().info("Lobby snapshot saved (" + blocks + " blocks).");
+            }
+        }
+    }
+
+    public int saveSnapshot() {
+        if (!regionSet()) {
+            return -1;
+        }
+        World world = lobbyPos1.getWorld();
+        int minX = Math.min(lobbyPos1.getBlockX(), lobbyPos2.getBlockX());
+        int maxX = Math.max(lobbyPos1.getBlockX(), lobbyPos2.getBlockX());
+        int minY = Math.max(world.getMinHeight(),
+                Math.min(lobbyPos1.getBlockY(), lobbyPos2.getBlockY()));
+        int maxY = Math.min(world.getMaxHeight() - 1,
+                Math.max(lobbyPos1.getBlockY(), lobbyPos2.getBlockY()));
+        int minZ = Math.min(lobbyPos1.getBlockZ(), lobbyPos2.getBlockZ());
+        int maxZ = Math.max(lobbyPos1.getBlockZ(), lobbyPos2.getBlockZ());
+        List<String> entries = new ArrayList<>();
+        for (int x = minX; x <= maxX; x++) {
+            for (int y = minY; y <= maxY; y++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    Block block = world.getBlockAt(x, y, z);
+                    entries.add(x + ":" + y + ":" + z + ":" + block.getBlockData().getAsString());
+                }
+            }
+        }
+        YamlConfiguration cfg = new YamlConfiguration();
+        cfg.set("world", world.getName());
+        cfg.set("blocks", entries);
+        try {
+            cfg.save(new File(plugin.getDataFolder(), BACKUP_FILE));
+        } catch (IOException e) {
+            plugin.getLogger().severe("Could not save lobby snapshot: " + e.getMessage());
+            return -1;
+        }
+        return entries.size();
+    }
+
+    public int restoreSnapshot(CommandSender reporter) {
+        if (restoring) {
+            return -3;
+        }
+        File file = new File(plugin.getDataFolder(), BACKUP_FILE);
+        if (!file.exists()) {
+            return -1;
+        }
+        YamlConfiguration cfg = YamlConfiguration.loadConfiguration(file);
+        World world = Bukkit.getWorld(cfg.getString("world", ""));
+        if (world == null) {
+            return -2;
+        }
+        List<String> entries = cfg.getStringList("blocks");
+        if (entries.isEmpty()) {
+            return 0;
+        }
+        restoring = true;
+        new BukkitRunnable() {
+            int index = 0;
+            int restored = 0;
+
+            @Override
+            public void run() {
+                int end = Math.min(entries.size(), index + RESTORE_BLOCKS_PER_TICK);
+                for (; index < end; index++) {
+                    String entry = entries.get(index);
+                    String[] parts = entry.split(":", 4);
+                    if (parts.length < 4) {
+                        continue;
+                    }
+                    try {
+                        int x = Integer.parseInt(parts[0]);
+                        int y = Integer.parseInt(parts[1]);
+                        int z = Integer.parseInt(parts[2]);
+                        world.getBlockAt(x, y, z).setBlockData(Bukkit.createBlockData(parts[3]));
+                        restored++;
+                    } catch (IllegalArgumentException | NumberFormatException e) {
+                        plugin.getLogger().warning("Skipped bad lobby snapshot entry: " + entry);
+                    }
+                }
+                if (index >= entries.size()) {
+                    cancel();
+                    restoring = false;
+                    Msg.send(reporter, "§aLobby restored (§e" + restored + "§a blocks).");
+                    plugin.getLogger().info("Lobby restore finished: " + restored + " blocks.");
+                }
+            }
+        }.runTaskTimer(plugin, 1L, 1L);
+        return entries.size();
+    }
+
+    public boolean regionSet() {
+        return lobbyPos1 != null && lobbyPos2 != null
+                && lobbyPos1.getWorld() != null && lobbyPos1.getWorld().equals(lobbyPos2.getWorld());
+    }
+
+    public boolean inLobbyRegion(Location loc) {
+        if (!regionSet() || loc.getWorld() == null || !loc.getWorld().equals(lobbyPos1.getWorld())) {
+            return false;
+        }
+        double minX = Math.min(lobbyPos1.getX(), lobbyPos2.getX());
+        double maxX = Math.max(lobbyPos1.getX(), lobbyPos2.getX());
+        double minY = Math.min(lobbyPos1.getY(), lobbyPos2.getY());
+        double maxY = Math.max(lobbyPos1.getY(), lobbyPos2.getY());
+        double minZ = Math.min(lobbyPos1.getZ(), lobbyPos2.getZ());
+        double maxZ = Math.max(lobbyPos1.getZ(), lobbyPos2.getZ());
+        return loc.getX() >= minX && loc.getX() <= maxX
+                && loc.getY() >= minY && loc.getY() <= maxY
+                && loc.getZ() >= minZ && loc.getZ() <= maxZ;
+    }
+
+    private void save() {
+        YamlConfiguration cfg = new YamlConfiguration();
+        if (lobbySpawn != null) {
+            Msg.writeLocation(cfg, "lobby.spawn", lobbySpawn);
+        }
+        if (lobbyPos1 != null) {
+            Msg.writeLocation(cfg, "lobby.pos1", lobbyPos1);
+        }
+        if (lobbyPos2 != null) {
+            Msg.writeLocation(cfg, "lobby.pos2", lobbyPos2);
+        }
+        try {
+            cfg.save(new File(plugin.getDataFolder(), "config.yml"));
+        } catch (IOException e) {
+            plugin.getLogger().severe("Could not save lobby config: " + e.getMessage());
+        }
+    }
+
+    public boolean isLobbyWorld(org.bukkit.World world) {
+        return lobbySpawn != null && world.equals(lobbySpawn.getWorld());
+    }
+
+    public void toLobby(Player player) {
+        if (lobbySpawn == null) {
+            return;
+        }
+        player.getInventory().clear();
+        player.getInventory().setArmorContents(null);
+        for (org.bukkit.potion.PotionEffect effect : player.getActivePotionEffects()) {
+            player.removePotionEffect(effect.getType());
+        }
+        player.setGameMode(GameMode.SURVIVAL);
+        player.setHealth(player.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue());
+        player.setFoodLevel(20);
+        player.setFireTicks(0);
+        player.teleport(lobbySpawn);
+        giveLobbyItems(player);
+    }
+
+    public void giveLobbyItems(Player player) {
+        if (lobbySpawn == null) {
+            return;
+        }
+        player.getInventory().setItem(0, plugin.queues().queueItem());
+        player.getInventory().setItem(1, plugin.queues().rankedQueueItem());
+        player.getInventory().setItem(2, Items.build(Material.WRITABLE_BOOK, "§6§lKit Editor",
+                List.of("§7Edit your kits", "§7Right-click to open"), "editor", PvpClubPlugin.ITEM_KEY));
+        refreshPartyItem(player);
+        plugin.vip().applyLobbyCosmetics(player);
+    }
+
+    public void refreshPartyItem(Player player) {
+        if (lobbySpawn == null) {
+            return;
+        }
+        Party party = plugin.parties().partyOf(player.getUniqueId());
+        ItemStack item;
+        if (party == null) {
+            item = Items.build(Material.GOAT_HORN, "§6§lCreate a Party",
+                    List.of("§7You are not in a party", "§7Right-click to create one"), "party", PvpClubPlugin.ITEM_KEY);
+        } else {
+            item = Items.build(Material.LECTERN, "§6§lYour Party §7(" + party.size() + ")",
+                    List.of("§7Members: §e" + String.join(", ", party.memberNames()),
+                            "§7Right-click to manage"), "party", PvpClubPlugin.ITEM_KEY);
+            ItemMeta meta = item.getItemMeta();
+            meta.addEnchant(org.bukkit.enchantments.Enchantment.UNBREAKING, 1, true);
+            meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS);
+            item.setItemMeta(meta);
+        }
+        player.getInventory().setItem(4, item);
+        player.updateInventory();
+    }
+}

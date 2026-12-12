@@ -1,0 +1,247 @@
+package club.pvp.duel;
+
+import club.pvp.PvpClubPlugin;
+import club.pvp.kit.Kit;
+import club.pvp.menu.Menu;
+import club.pvp.util.Items;
+import club.pvp.util.Msg;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.AnvilInventory;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+public final class DuelManager implements Listener {
+
+    public static final int MAX_FIRST_TO = 100;
+    private static final long EXPIRY_MS = 60_000;
+
+    private final PvpClubPlugin plugin;
+    private final Map<UUID, Request> requests = new HashMap<>();
+
+    private static final class Request {
+        final UUID challenger;
+        final String kitName;
+        final int firstTo;
+        final long created;
+
+        Request(UUID challenger, String kitName, int firstTo) {
+            this.challenger = challenger;
+            this.kitName = kitName;
+            this.firstTo = firstTo;
+            this.created = System.currentTimeMillis();
+        }
+    }
+
+    public DuelManager(PvpClubPlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    public void openDuelMenu(Player challenger, Player target) {
+        if (plugin.matches().get(challenger.getUniqueId()) != null) {
+            Msg.send(challenger, "§cYou are already in a match!");
+            return;
+        }
+        Menu menu = new Menu(6, "§8Duel §7→ §e" + target.getName());
+        Set<Integer> used = new HashSet<>();
+        for (Kit kit : plugin.kits().kits().values()) {
+            if (kit.name().startsWith("sub:")) {
+                continue;
+            }
+            int slot = freeSlot(used);
+            if (slot < 0) {
+                break;
+            }
+            menu.item(slot, duelIcon(kit));
+        }
+        menu.item(49, Items.build(Material.BARRIER, "§cDueling §e" + target.getName(),
+                List.of("§7Left-click a gamemode to duel", "§7Right-click to pick the round count"), null, null));
+        menu.onClick((event) -> handleClick(challenger, target, event));
+        menu.open(challenger);
+    }
+
+    private int freeSlot(Set<Integer> used) {
+        for (int slot = 0; slot < 45; slot++) {
+            if (slot == 49 || used.contains(slot)) {
+                continue;
+            }
+            used.add(slot);
+            return slot;
+        }
+        return -1;
+    }
+
+    private ItemStack duelIcon(Kit kit) {
+        ItemStack icon = plugin.kits().iconItem(kit);
+        org.bukkit.inventory.meta.ItemMeta meta = icon.getItemMeta();
+        if (!plugin.arenas().hasTemplate(kit.arenaType())) {
+            meta.setDisplayName("§7§m" + kit.display());
+            meta.setLore(List.of("§cTemporarily disabled"));
+            icon.setItemMeta(meta);
+            return icon;
+        }
+        meta.setLore(List.of(
+                "§7First to: §e" + kit.firstTo(),
+                "§eLeft-click to duel",
+                "§eRight-click to pick the round count"));
+        icon.setItemMeta(meta);
+        return icon;
+    }
+
+    private void handleClick(Player challenger, Player target, org.bukkit.event.inventory.InventoryClickEvent event) {
+        event.setCancelled(true);
+        ItemStack item = event.getCurrentItem();
+        if (item == null) {
+            return;
+        }
+        String displayName = item.hasItemMeta() && item.getItemMeta().hasDisplayName()
+                ? item.getItemMeta().getDisplayName().replaceAll("§.", "") : null;
+        if (displayName == null) {
+            return;
+        }
+        Kit kit = null;
+        for (Kit k : plugin.kits().kits().values()) {
+            if (!k.name().startsWith("sub:") && k.display().equalsIgnoreCase(displayName)) {
+                kit = k;
+                break;
+            }
+        }
+        if (kit == null) {
+            return;
+        }
+        if (!plugin.arenas().hasTemplate(kit.arenaType())) {
+            Msg.send(challenger, "§cThat gamemode is temporarily disabled.");
+            return;
+        }
+        if (event.getClick().isRightClick()) {
+            openAnvil(challenger, target, kit);
+            return;
+        }
+        challenger.closeInventory();
+        sendRequest(challenger, target, kit, kit.firstTo());
+    }
+
+    private void openAnvil(Player challenger, Player target, Kit kit) {
+        Menu menu = new Menu(InventoryType.ANVIL, "§8First to");
+        menu.item(0, Items.build(Material.NAME_TAG, "§e" + kit.firstTo(), null, null, null));
+        menu.onClick((event) -> {
+            event.setCancelled(true);
+            if (event.getSlot() != 2
+                    || !(event.getInventory() instanceof AnvilInventory anvil)) {
+                return;
+            }
+            String text = anvil.getRenameText();
+            int ft = kit.firstTo();
+            if (text != null && !text.isBlank()) {
+                try {
+                    ft = Integer.parseInt(text.trim());
+                } catch (NumberFormatException ignored) {
+                }
+            }
+            ft = Math.max(1, Math.min(MAX_FIRST_TO, ft));
+            challenger.closeInventory();
+            sendRequest(challenger, target, kit, ft);
+        });
+        menu.open(challenger);
+    }
+
+    public void sendRequest(Player challenger, Player target, Kit kit, int firstTo) {
+        if (target == null || !target.isOnline()) {
+            Msg.send(challenger, "§cThat player is not online.");
+            return;
+        }
+        if (target.getUniqueId().equals(challenger.getUniqueId())) {
+            Msg.send(challenger, "§cYou cannot duel yourself.");
+            return;
+        }
+        if (plugin.matches().get(challenger.getUniqueId()) != null
+                || plugin.matches().get(target.getUniqueId()) != null) {
+            Msg.send(challenger, "§cOne of you is already in a match.");
+            return;
+        }
+        requests.put(target.getUniqueId(), new Request(challenger.getUniqueId(), kit.name(), firstTo));
+        String challengerName = challenger.getName();
+        target.sendMessage(Component.text(challengerName + " has challenged you to "
+                                        + kit.display() + " (first to " + firstTo + ")! ",
+                                NamedTextColor.YELLOW)
+                .append(Component.text("[Accept]", NamedTextColor.GREEN, TextDecoration.BOLD)
+                        .hoverEvent(HoverEvent.showText(
+                                Component.text("Accept the duel", NamedTextColor.GREEN)))
+                        .clickEvent(ClickEvent.runCommand("/duelaccept " + challengerName)))
+                .append(Component.text("  "))
+                .append(Component.text("[Deny]", NamedTextColor.RED, TextDecoration.BOLD)
+                        .hoverEvent(HoverEvent.showText(
+                                Component.text("Deny the duel", NamedTextColor.RED)))
+                        .clickEvent(ClickEvent.runCommand("/dueldeny " + challengerName))));
+        Msg.send(challenger, "§aDuel request sent to §e" + target.getName() + "§a.");
+    }
+
+    public void accept(Player target, String challengerName) {
+        Request request = requests.remove(target.getUniqueId());
+        if (request == null) {
+            Msg.send(target, "§cYou have no duel request.");
+            return;
+        }
+        Player challenger = Bukkit.getPlayer(request.challenger);
+        if (challenger == null || !challenger.getName().equalsIgnoreCase(challengerName)) {
+            Msg.send(target, "§cThat duel request is no longer valid.");
+            return;
+        }
+        if (System.currentTimeMillis() - request.created > EXPIRY_MS) {
+            Msg.send(target, "§cThat duel request expired.");
+            return;
+        }
+        if (plugin.matches().get(challenger.getUniqueId()) != null
+                || plugin.matches().get(target.getUniqueId()) != null) {
+            Msg.send(target, "§cOne of you is already in a match.");
+            return;
+        }
+        Kit kit = plugin.kits().get(request.kitName);
+        if (kit == null || !plugin.arenas().hasTemplate(kit.arenaType())) {
+            Msg.send(target, "§cThat gamemode is temporarily disabled.");
+            return;
+        }
+        boolean started = plugin.matches().startMatch(
+                List.of(List.of(challenger.getUniqueId()), List.of(target.getUniqueId())),
+                kit, false, request.firstTo);
+        if (!started) {
+            Msg.send(target, "§cCould not start the duel. No free arena right now.");
+            Msg.send(challenger, "§cThe duel could not start. No free arena right now.");
+        }
+    }
+
+    public void deny(Player target, String challengerName) {
+        Request request = requests.remove(target.getUniqueId());
+        if (request == null) {
+            Msg.send(target, "§cYou have no duel request.");
+            return;
+        }
+        Player challenger = Bukkit.getPlayer(request.challenger);
+        if (challenger != null && challenger.getName().equalsIgnoreCase(challengerName)) {
+            Msg.send(challenger, "§e" + target.getName() + " §cdenied your duel request.");
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        requests.remove(id);
+        requests.values().removeIf(r -> r.challenger.equals(id));
+    }
+}

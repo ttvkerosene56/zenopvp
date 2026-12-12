@@ -1,0 +1,364 @@
+package club.pvp.kit;
+
+import club.pvp.PvpClubPlugin;
+import club.pvp.menu.Menu;
+import club.pvp.util.Items;
+import club.pvp.util.Msg;
+import club.pvp.vip.Cosmetics;
+import club.pvp.vip.Rank;
+import org.bukkit.Material;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.PotionMeta;
+import org.bukkit.potion.PotionType;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+public final class KitEditorListener implements Listener {
+
+    private static final int CONTENT_SLOTS = 36;
+    private static final int ARMOR_HELMET = 45;
+    private static final int ARMOR_CHEST = 46;
+    private static final int ARMOR_LEGS = 47;
+    private static final int ARMOR_BOOTS = 48;
+    private static final int CANCEL_SLOT = 49;
+    private static final int TRIM_SLOT = 50;
+    private static final int SAVE_SLOT = 51;
+    private static final int SHIELD_SLOT = 52;
+    private static final int RESET_SLOT = 53;
+    private static final Material FILLER = Material.GRAY_STAINED_GLASS_PANE;
+
+    private final PvpClubPlugin plugin;
+    private final Map<UUID, Integer> pendingTrim = new HashMap<>();
+    private final Map<UUID, Integer> pendingShield = new HashMap<>();
+
+    public KitEditorListener(PvpClubPlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    public void openMenu(Player player) {
+        if (KitEditing.isEditing(player)) {
+            Msg.send(player, "§cFinish editing first (Save or Cancel in the editor).");
+            return;
+        }
+        if (plugin.matches().get(player.getUniqueId()) != null) {
+            Msg.send(player, "§cYou are in a match!");
+            return;
+        }
+        if (plugin.queues().isQueued(player.getUniqueId())) {
+            Msg.send(player, "§cLeave the queue before editing kits.");
+            return;
+        }
+        Menu menu = new Menu(3, "§8Kit Editor §7- select a kit");
+        int slot = 10;
+        for (Kit kit : plugin.kits().kits().values()) {
+            if (slot > 16) {
+                break;
+            }
+            ItemStack icon = plugin.kits().iconItem(kit);
+            ItemMeta meta = icon.getItemMeta();
+            meta.setLore(List.of(
+                    "§7Arena: §e" + kit.arenaType().display(),
+                    player.hasPermission("pvpclub.admin")
+                            ? "§eClick to edit the global kit"
+                            : "§eClick to edit your own loadout"));
+            icon.setItemMeta(meta);
+            menu.item(slot++, icon);
+        }
+        menu.onClick((event) -> {
+            ItemStack item = event.getCurrentItem();
+            if (item == null) {
+                return;
+            }
+            Kit selected = null;
+            for (Kit kit : plugin.kits().kits().values()) {
+                if (item.getType() == kit.icon() && item.hasItemMeta()
+                        && item.getItemMeta().hasDisplayName()
+                        && item.getItemMeta().getDisplayName().contains(kit.name())) {
+                    selected = kit;
+                }
+            }
+            if (selected != null) {
+                player.closeInventory();
+                openEditor(player, selected);
+            }
+        });
+        menu.open(player);
+    }
+
+    private void openEditor(Player player, Kit kit) {
+        if (plugin.matches().get(player.getUniqueId()) != null
+                || plugin.queues().isQueued(player.getUniqueId())) {
+            Msg.send(player, "§cYou cannot edit kits right now.");
+            return;
+        }
+        boolean admin = player.hasPermission("pvpclub.admin");
+        KitEditing.begin(player, kit.name());
+        giveCatalog(player);
+
+        Menu editor = new Menu(6, "§8Kit Editor §7(" + kit.name() + " §7- §e" + kit.arenaType().display() + "§7)", true);
+        ItemStack[] contents = admin ? kit.contents()
+                : plugin.playerKits().contents(player.getUniqueId(), kit);
+        for (int i = 0; i < CONTENT_SLOTS; i++) {
+            if (contents[i] != null) {
+                editor.item(i, contents[i].clone());
+            }
+        }
+        ItemStack[] armor = kit.armor();
+        if (armor[0] != null) {
+            editor.item(ARMOR_HELMET, armor[0].clone());
+        }
+        if (armor[1] != null) {
+            editor.item(ARMOR_CHEST, armor[1].clone());
+        }
+        if (armor[2] != null) {
+            editor.item(ARMOR_LEGS, armor[2].clone());
+        }
+        if (armor[3] != null) {
+            editor.item(ARMOR_BOOTS, armor[3].clone());
+        }
+        editor.fill(Items.build(FILLER, " ", null, null, null));
+        editor.item(CANCEL_SLOT, Items.build(Material.BARRIER, "§c§lCancel",
+                List.of("§7Discard changes"), "editor_cancel", PvpClubPlugin.ITEM_KEY));
+        editor.item(SAVE_SLOT, Items.build(Material.LIME_DYE, "§a§lSave Kit",
+                List.of(admin ? "§7Save this layout for everyone" : "§7Save your own loadout"),
+                "editor_save", PvpClubPlugin.ITEM_KEY));
+        if (!admin) {
+            boolean vip = plugin.ranks().rank(player.getUniqueId()) == Rank.VIP;
+            pendingTrim.put(player.getUniqueId(), vip ? plugin.playerKits().trimIndex(player.getUniqueId(), kit.name()) : -1);
+            pendingShield.put(player.getUniqueId(), vip ? plugin.playerKits().shieldIndex(player.getUniqueId(), kit.name()) : -1);
+            editor.item(TRIM_SLOT, trimButton(player));
+            editor.item(SHIELD_SLOT, shieldButton(player));
+            editor.item(RESET_SLOT, Items.build(Material.RED_WOOL, "§c§lReset to Default",
+                    List.of("§7Go back to the default kit layout"), "editor_reset", PvpClubPlugin.ITEM_KEY));
+        }
+
+        editor.onClick((event) -> handleEditorClick(player, kit, event));
+        editor.open(player);
+        Msg.send(player, "§7Editing §e" + kit.name() + "§7. Drag items from the bottom rows into the layout, "
+                + "then click §aSave Kit§7.");
+    }
+
+    private void handleEditorClick(Player player, Kit kit, InventoryClickEvent event) {
+        int slot = event.getSlot();
+        ItemStack cursor = event.getCursor();
+        if (cursor != null && cursor.getType() == FILLER) {
+            event.setCancelled(true);
+            return;
+        }
+        if (slot == CANCEL_SLOT) {
+            event.setCancelled(true);
+            player.closeInventory();
+            KitEditing.restore(player);
+            Msg.send(player, "§eKit editing cancelled.");
+            plugin.lobby().giveLobbyItems(player);
+            return;
+        }
+        if (slot == SAVE_SLOT) {
+            event.setCancelled(true);
+            saveEditor(player, kit, event);
+            return;
+        }
+        boolean admin = player.hasPermission("pvpclub.admin");
+        if ((slot == TRIM_SLOT || slot == SHIELD_SLOT) && !admin) {
+            event.setCancelled(true);
+            if (plugin.ranks().rank(player.getUniqueId()) != Rank.VIP) {
+                Msg.send(player, "§cTrims and shield designs are for §6VIP§c only!");
+                return;
+            }
+            boolean next = event.getClick().isLeftClick();
+            int max = slot == TRIM_SLOT ? Cosmetics.TRIMS.size() : Cosmetics.SHIELDS.size();
+            Map<UUID, Integer> pending = slot == TRIM_SLOT ? pendingTrim : pendingShield;
+            int current = pending.getOrDefault(player.getUniqueId(), -1);
+            current = next ? current + 1 : current - 1;
+            if (current < -1) {
+                current = max - 1;
+            }
+            if (current >= max) {
+                current = -1;
+            }
+            pending.put(player.getUniqueId(), current);
+            event.getInventory().setItem(slot, slot == TRIM_SLOT ? trimButton(player) : shieldButton(player));
+            return;
+        }
+        if (slot == RESET_SLOT && !admin) {
+            event.setCancelled(true);
+            player.closeInventory();
+            plugin.playerKits().reset(player.getUniqueId(), kit.name());
+            pendingTrim.remove(player.getUniqueId());
+            pendingShield.remove(player.getUniqueId());
+            KitEditing.restore(player);
+            Msg.send(player, "§aYour §e" + kit.display() + "§a layout was reset to the default.");
+            plugin.lobby().giveLobbyItems(player);
+            return;
+        }
+        if (slot >= CONTENT_SLOTS && slot < ARMOR_HELMET) {
+            event.setCancelled(true);
+            return;
+        }
+        if (slot >= ARMOR_HELMET && slot <= ARMOR_BOOTS) {
+            if (!admin) {
+                event.setCancelled(true);
+                return;
+            }
+            ItemStack moving = event.getCursor();
+            if (event.getClick() == ClickType.LEFT && moving != null && !moving.getType().isAir()
+                    && !matchesPiece(moving.getType(), slot)) {
+                event.setCancelled(true);
+            }
+        }
+    }
+
+    private void saveEditor(Player player, Kit kit, InventoryClickEvent event) {
+        ItemStack[] contents = new ItemStack[CONTENT_SLOTS];
+        for (int i = 0; i < CONTENT_SLOTS; i++) {
+            ItemStack it = event.getInventory().getItem(i);
+            contents[i] = it == null || FILLER == it.getType() ? null : it.clone();
+        }
+        ItemStack[] armor = new ItemStack[4];
+        for (int i = 0; i < 4; i++) {
+            ItemStack it = event.getInventory().getItem(ARMOR_HELMET + i);
+            armor[i] = it == null || FILLER == it.getType() ? null : it.clone();
+        }
+        boolean admin = player.hasPermission("pvpclub.admin");
+        if (admin) {
+            kit.setContents(contents);
+            kit.setArmor(armor);
+            plugin.kits().saveAll();
+        } else {
+            int trim = pendingTrim.getOrDefault(player.getUniqueId(), -1);
+            int shield = pendingShield.getOrDefault(player.getUniqueId(), -1);
+            plugin.playerKits().save(player.getUniqueId(), kit.name(), contents, trim, shield);
+            pendingTrim.remove(player.getUniqueId());
+            pendingShield.remove(player.getUniqueId());
+        }
+        event.setCursor(null);
+        player.closeInventory();
+        KitEditing.restore(player);
+        Msg.send(player, admin ? "§aKit §e" + kit.display() + "§a saved for everyone!"
+                : "§aYour §e" + kit.display() + "§a layout was saved!");
+        plugin.lobby().giveLobbyItems(player);
+    }
+
+    private ItemStack trimButton(Player player) {
+        int index = pendingTrim.getOrDefault(player.getUniqueId(), -1);
+        if (index < 0 || index >= Cosmetics.TRIMS.size()) {
+            return Items.build(Material.GRAY_DYE, "§d§lArmor Trim: §7None",
+                    List.of("§eLeft-click for next, right-click for previous"), null, null);
+        }
+        Cosmetics.TrimPreset preset = Cosmetics.TRIMS.get(index);
+        return Items.build(preset.icon(), "§d§lArmor Trim: §e" + preset.name(),
+                List.of("§7Pattern: §e" + preset.pattern().name(),
+                        "§7Material: §e" + preset.material().name(),
+                        "§eLeft-click for next, right-click for previous"), null, null);
+    }
+
+    private ItemStack shieldButton(Player player) {
+        int index = pendingShield.getOrDefault(player.getUniqueId(), -1);
+        if (index < 0 || index >= Cosmetics.SHIELDS.size()) {
+            return Items.build(Material.GRAY_DYE, "§6§lShield Design: §7None",
+                    List.of("§eLeft-click for next, right-click for previous"), null, null);
+        }
+        ItemStack shield = Cosmetics.shieldItem(Cosmetics.SHIELDS.get(index));
+        org.bukkit.inventory.meta.ItemMeta meta = shield.getItemMeta();
+        meta.setDisplayName("§6§lShield Design: §e" + Cosmetics.SHIELDS.get(index).name());
+        meta.setLore(List.of("§eLeft-click for next, right-click for previous"));
+        shield.setItemMeta(meta);
+        return shield;
+    }
+
+    private boolean matchesPiece(Material material, int slot) {
+        String name = material.name();
+        return switch (slot) {
+            case ARMOR_HELMET -> name.endsWith("_HELMET");
+            case ARMOR_CHEST -> name.endsWith("_CHESTPLATE");
+            case ARMOR_LEGS -> name.endsWith("_LEGGINGS");
+            case ARMOR_BOOTS -> name.endsWith("_BOOTS");
+            default -> false;
+        };
+    }
+
+    private void giveCatalog(Player player) {
+        player.getInventory().clear();
+        int slot = 0;
+        slot = catalog(player, slot, item(Material.DIAMOND_SWORD, 1, Enchantment.SHARPNESS, 1));
+        slot = catalog(player, slot, item(Material.NETHERITE_SWORD, 1, null, 0));
+        slot = catalog(player, slot, item(Material.IRON_SWORD, 1, null, 0));
+        slot = catalog(player, slot, item(Material.STONE_SWORD, 1, null, 0));
+        slot = catalog(player, slot, item(Material.DIAMOND_AXE, 1, Enchantment.SHARPNESS, 1));
+        slot = catalog(player, slot, item(Material.BOW, 1, Enchantment.POWER, 1));
+        slot = catalog(player, slot, item(Material.CROSSBOW, 1, null, 0));
+        slot = catalog(player, slot, item(Material.SHIELD, 1, null, 0));
+        slot = catalog(player, slot, item(Material.FISHING_ROD, 1, null, 0));
+        slot = catalog(player, slot, item(Material.ENDER_PEARL, 16, null, 0));
+        slot = catalog(player, slot, item(Material.GOLDEN_APPLE, 8, null, 0));
+        slot = catalog(player, slot, item(Material.COOKED_BEEF, 64, null, 0));
+        slot = catalog(player, slot, item(Material.OBSIDIAN, 64, null, 0));
+        slot = catalog(player, slot, item(Material.END_CRYSTAL, 64, null, 0));
+        slot = catalog(player, slot, item(Material.TOTEM_OF_UNDYING, 8, null, 0));
+        slot = catalog(player, slot, item(Material.RESPAWN_ANCHOR, 16, null, 0));
+        slot = catalog(player, slot, item(Material.GLOWSTONE, 64, null, 0));
+        slot = catalog(player, slot, item(Material.COBBLESTONE, 64, null, 0));
+        slot = catalog(player, slot, item(Material.COBBLESTONE, 64, null, 0));
+        slot = catalog(player, slot, item(Material.COBBLESTONE, 64, null, 0));
+        slot = catalog(player, slot, item(Material.COBBLESTONE, 64, null, 0));
+        slot = catalog(player, slot, item(Material.ARROW, 64, null, 0));
+        slot = catalog(player, slot, item(Material.WATER_BUCKET, 1, null, 0));
+        slot = catalog(player, slot, item(Material.LAVA_BUCKET, 1, null, 0));
+        slot = catalog(player, slot, item(Material.DIAMOND_HELMET, 1, Enchantment.PROTECTION, 2));
+        slot = catalog(player, slot, item(Material.DIAMOND_CHESTPLATE, 1, Enchantment.PROTECTION, 2));
+        slot = catalog(player, slot, item(Material.DIAMOND_LEGGINGS, 1, Enchantment.PROTECTION, 2));
+        slot = catalog(player, slot, item(Material.DIAMOND_BOOTS, 1, Enchantment.PROTECTION, 2));
+        slot = catalog(player, slot, item(Material.NETHERITE_HELMET, 1, Enchantment.PROTECTION, 3));
+        slot = catalog(player, slot, item(Material.NETHERITE_CHESTPLATE, 1, Enchantment.PROTECTION, 3));
+        slot = catalog(player, slot, item(Material.NETHERITE_LEGGINGS, 1, Enchantment.PROTECTION, 3));
+        slot = catalog(player, slot, item(Material.NETHERITE_BOOTS, 1, Enchantment.PROTECTION, 3));
+        slot = catalog(player, slot, splash(PotionType.STRONG_HEALING, 8));
+        slot = catalog(player, slot, splash(PotionType.STRONG_SWIFTNESS, 8));
+        slot = catalog(player, slot, splash(PotionType.STRONG_STRENGTH, 8));
+        slot = catalog(player, slot, splash(PotionType.FIRE_RESISTANCE, 8));
+        player.updateInventory();
+    }
+
+    private int catalog(Player player, int slot, ItemStack item) {
+        if (slot < 36) {
+            player.getInventory().setItem(slot, item);
+        }
+        return slot + 1;
+    }
+
+    private ItemStack splash(PotionType type, int amount) {
+        ItemStack potion = new ItemStack(Material.SPLASH_POTION, amount);
+        PotionMeta meta = (PotionMeta) potion.getItemMeta();
+        meta.setBasePotionType(type);
+        potion.setItemMeta(meta);
+        return potion;
+    }
+
+    private static ItemStack item(Material m, int amount, Enchantment ench, int level) {
+        ItemStack it = new ItemStack(m, amount);
+        if (ench != null) {
+            it.addUnsafeEnchantment(ench, level);
+        }
+        return it;
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        pendingTrim.remove(event.getPlayer().getUniqueId());
+        pendingShield.remove(event.getPlayer().getUniqueId());
+        if (KitEditing.isEditing(event.getPlayer())) {
+            KitEditing.restore(event.getPlayer());
+        }
+    }
+}

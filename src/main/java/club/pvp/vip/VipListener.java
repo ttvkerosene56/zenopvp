@@ -1,0 +1,131 @@
+package club.pvp.vip;
+
+import club.pvp.PvpClubPlugin;
+import club.pvp.kit.Kit;
+import club.pvp.kit.KitEditing;
+import club.pvp.util.Items;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.WindCharge;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.ProjectileLaunchEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+
+import java.util.List;
+
+public final class VipListener implements Listener {
+
+    private final PvpClubPlugin plugin;
+
+    public VipListener(PvpClubPlugin plugin) {
+        this.plugin = plugin;
+        Bukkit.getScheduler().runTaskTimer(plugin, this::enforceLobbyElytra, 20L, 20L);
+    }
+
+    public void applyLobbyCosmetics(Player player) {
+        if (plugin.ranks().rank(player.getUniqueId()) != Rank.VIP) {
+            player.getInventory().setItem(3, null);
+            player.getInventory().setItem(6, null);
+            return;
+        }
+        player.getInventory().setItem(3, windCharge());
+        giveElytra(player);
+        player.updateInventory();
+    }
+
+    private void enforceLobbyElytra() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (plugin.matches().get(player.getUniqueId()) != null
+                    || KitEditing.isEditing(player)
+                    || !plugin.lobby().isLobbySet()
+                    || !plugin.lobby().isLobbyWorld(player.getWorld())) {
+                continue;
+            }
+            if (plugin.ranks().rank(player.getUniqueId()) != Rank.VIP) {
+                continue;
+            }
+            ItemStack chest = player.getInventory().getChestplate();
+            if (chest == null || chest.getType() != Material.ELYTRA || !chest.getItemMeta().isUnbreakable()) {
+                giveElytra(player);
+            }
+        }
+    }
+
+    private void giveElytra(Player player) {
+        ItemStack elytra = new ItemStack(Material.ELYTRA);
+        ItemMeta meta = elytra.getItemMeta();
+        meta.setUnbreakable(true);
+        meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_UNBREAKABLE);
+        elytra.setItemMeta(meta);
+        player.getInventory().setChestplate(elytra);
+    }
+
+    @EventHandler
+    public void onWindChargeLaunch(ProjectileLaunchEvent event) {
+        if (!(event.getEntity() instanceof WindCharge)
+                || !(event.getEntity().getShooter() instanceof Player player)) {
+            return;
+        }
+        if (plugin.ranks().rank(player.getUniqueId()) != Rank.VIP
+                || !plugin.lobby().isLobbySet()
+                || !plugin.lobby().isLobbyWorld(player.getWorld())) {
+            return;
+        }
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (player.isOnline()
+                    && plugin.lobby().isLobbyWorld(player.getWorld())
+                    && plugin.matches().get(player.getUniqueId()) == null) {
+                ItemStack slot = player.getInventory().getItem(3);
+                if (slot == null || slot.getType() != Material.WIND_CHARGE) {
+                    player.getInventory().setItem(3, windCharge());
+                    player.updateInventory();
+                }
+            }
+        }, 2L);
+    }
+
+    public void applyMatchCosmetics(Player player, Kit kit) {
+        if (plugin.ranks().rank(player.getUniqueId()) != Rank.VIP) {
+            return;
+        }
+        int trimIndex = plugin.playerKits().trimIndex(player.getUniqueId(), kit.name());
+        if (trimIndex >= 0 && trimIndex < Cosmetics.TRIMS.size()) {
+            Cosmetics.TrimPreset trim = Cosmetics.TRIMS.get(trimIndex);
+            ItemStack[] armor = player.getInventory().getArmorContents();
+            for (int i = 0; i < armor.length; i++) {
+                if (armor[i] != null) {
+                    Cosmetics.applyTrim(armor[i], trim);
+                }
+            }
+            player.getInventory().setArmorContents(armor);
+        }
+        int shieldIndex = plugin.playerKits().shieldIndex(player.getUniqueId(), kit.name());
+        if (shieldIndex >= 0 && shieldIndex < Cosmetics.SHIELDS.size()) {
+            Cosmetics.ShieldDesign design = Cosmetics.SHIELDS.get(shieldIndex);
+            ItemStack[] contents = player.getInventory().getContents();
+            boolean changed = false;
+            for (int i = 0; i < contents.length; i++) {
+                ItemStack item = contents[i];
+                if (item != null && item.getType() == Material.SHIELD) {
+                    ItemStack designed = Cosmetics.shieldItem(design);
+                    designed.addUnsafeEnchantments(item.getEnchantments());
+                    contents[i] = designed;
+                    changed = true;
+                }
+            }
+            if (changed) {
+                player.getInventory().setContents(contents);
+            }
+        }
+    }
+
+    public ItemStack windCharge() {
+        return Items.build(Material.WIND_CHARGE, "§b§lWind Charge",
+                List.of("§7Throw it to launch yourself", "§7and friends around the lobby",
+                        "§7Never runs out!"),
+                "windcharge", PvpClubPlugin.ITEM_KEY);
+    }
+}

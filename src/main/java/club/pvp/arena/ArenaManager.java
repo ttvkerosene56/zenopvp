@@ -1,0 +1,417 @@
+package club.pvp.arena;
+
+import club.pvp.PvpClubPlugin;
+import club.pvp.util.Msg;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.Location;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+
+public final class ArenaManager {
+
+    public static final int MAX_AXIS = 256;
+    public static final int MAX_HEIGHT = 128;
+    private static final int SLOT_STRIDE = 300;
+    private static final int WALL_MARGIN = 5;
+    private static final int WALL_THICKNESS = 2;
+    private static final int ROOF_THICKNESS = 3;
+    private static final int NORMAL_WALL_MIN = 8;
+    private static final int NORMAL_WALL_MAX = 10;
+    private static final int TERRAIN_WALL_MIN = 24;
+    private static final int TERRAIN_WALL_MAX = 26;
+    private static final int NORMAL_GROUND_DEPTH = 15;
+    private static final int TERRAIN_GROUND_DEPTH = 24;
+
+    private final PvpClubPlugin plugin;
+    private final Map<String, ArenaTemplate> templates = new HashMap<>();
+    private final Map<UUID, Draft> drafts = new HashMap<>();
+    private final Map<Integer, Boolean> slots = new HashMap<>();
+    private final List<ArenaInstance> active = new ArrayList<>();
+    private int nextSlot = 0;
+
+    public static final class Draft {
+        public Location pos1;
+        public Location pos2;
+        public Location spawnA;
+        public Location spawnB;
+    }
+
+    public ArenaManager(PvpClubPlugin plugin) {
+        this.plugin = plugin;
+        load();
+    }
+
+    public Map<String, ArenaTemplate> templates() {
+        return templates;
+    }
+
+    public boolean hasTemplate(ArenaType type) {
+        for (ArenaTemplate t : templates.values()) {
+            if (t.type() == type) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public Draft draft(UUID player) {
+        return drafts.computeIfAbsent(player, k -> new Draft());
+    }
+
+    public boolean createTemplate(UUID playerId, String name, ArenaType type) {
+        Draft d = drafts.get(playerId);
+        if (d == null || d.pos1 == null || d.pos2 == null || d.spawnA == null || d.spawnB == null) {
+            return false;
+        }
+        if (!d.pos1.getWorld().equals(d.pos2.getWorld())
+                || !d.pos1.getWorld().equals(d.spawnA.getWorld())
+                || !d.pos1.getWorld().equals(d.spawnB.getWorld())) {
+            return false;
+        }
+        int sizeX = Math.abs(d.pos1.getBlockX() - d.pos2.getBlockX()) + 1;
+        int sizeY = Math.abs(d.pos1.getBlockY() - d.pos2.getBlockY()) + 1;
+        int sizeZ = Math.abs(d.pos1.getBlockZ() - d.pos2.getBlockZ()) + 1;
+        if (sizeX > MAX_AXIS || sizeZ > MAX_AXIS || sizeY > MAX_HEIGHT) {
+            return false;
+        }
+        templates.put(name.toLowerCase(), new ArenaTemplate(name, type,
+                d.pos1.getWorld().getName(),
+                d.pos1.getBlockX(), d.pos1.getBlockY(), d.pos1.getBlockZ(),
+                d.pos2.getBlockX(), d.pos2.getBlockY(), d.pos2.getBlockZ(),
+                d.spawnA.clone(), d.spawnB.clone()));
+        drafts.remove(playerId);
+        save();
+        return true;
+    }
+
+    public ArenaInstance instantiate(ArenaType type) {
+        List<ArenaTemplate> candidates = new ArrayList<>();
+        for (ArenaTemplate t : templates.values()) {
+            if (t.type() == type && t.world() != null) {
+                candidates.add(t);
+            }
+        }
+        if (candidates.isEmpty()) {
+            return null;
+        }
+        ArenaTemplate template = candidates.get(ThreadLocalRandom.current().nextInt(candidates.size()));
+        int slot = allocateSlot();
+        int dx = slot * SLOT_STRIDE;
+        World world = template.world();
+        copy(world, template.minX(), template.minY(), template.minZ(),
+                template.maxX(), template.maxY(), template.maxZ(), dx, 0, 0);
+        buildShell(world, template, dx, 0, 0);
+        ArenaInstance instance = new ArenaInstance(template, slot, dx, 0, 0);
+        active.add(instance);
+        plugin.getLogger().info("Instantiated arena '" + template.name() + "' in slot " + slot
+                + " (world " + world.getName() + ")");
+        return instance;
+    }
+
+    private void buildShell(World world, ArenaTemplate t, int dx, int dy, int dz) {
+        boolean terrain = t.type() == ArenaType.TERRAIN;
+        int groundDepth = terrain ? TERRAIN_GROUND_DEPTH : NORMAL_GROUND_DEPTH;
+        int variety = ThreadLocalRandom.current().nextInt(2);
+        int x1 = t.minX() - WALL_MARGIN;
+        int x2 = t.maxX() + WALL_MARGIN;
+        int z1 = t.minZ() - WALL_MARGIN;
+        int z2 = t.maxZ() + WALL_MARGIN;
+        int roofBase = roofBase(t);
+        int bedrockY = t.minY() + dy - 1 - groundDepth;
+        for (int x = x1; x <= x2; x++) {
+            for (int z = z1; z <= z2; z++) {
+                world.getBlockAt(x + dx, bedrockY, z + dz)
+                        .setBlockData(Material.BEDROCK.createBlockData(), false);
+                for (int y = t.minY() - groundDepth; y < t.minY(); y++) {
+                    world.getBlockAt(x + dx, y + dy, z + dz)
+                            .setBlockData(groundMaterial(t, variety, x + dx, y, z + dz), false);
+                }
+                boolean outer = x == x1 || x == x2 || z == z1 || z == z2;
+                boolean inner = x == x1 + WALL_THICKNESS - 1 || x == x2 - WALL_THICKNESS + 1
+                        || z == z1 + WALL_THICKNESS - 1 || z == z2 - WALL_THICKNESS + 1;
+                if (outer || inner) {
+                    int h = wallHeight(t, x + dx, z + dz, roofBase - t.minY());
+                    for (int y = bedrockY + 1; y < t.minY() + h; y++) {
+                        world.getBlockAt(x + dx, y + dy, z + dz)
+                                .setBlockData(wallMaterial(t, x + dx, y - t.minY(), z + dz), false);
+                    }
+                } else {
+                    if (terrain && (x < t.minX() || x > t.maxX() || z < t.minZ() || z > t.maxZ())
+                            && rimCell(t, x + dx, z + dz)) {
+                        Material rim = hash(x + dx, 1, z + dz) % 3 == 0
+                                ? Material.COARSE_DIRT : Material.DIRT;
+                        world.getBlockAt(x + dx, t.minY() + dy, z + dz)
+                                .setBlockData(rim.createBlockData(), false);
+                    }
+                    for (int y = 0; y < ROOF_THICKNESS; y++) {
+                        world.getBlockAt(x + dx, roofBase + dy + y, z + dz)
+                                .setBlockData(wallMaterial(t, x + dx, 10 + y, z + dz), false);
+                    }
+                }
+            }
+        }
+    }
+
+    private boolean rimCell(ArenaTemplate t, int x, int z) {
+        double cx = (t.minX() + t.maxX()) / 2.0;
+        double cz = (t.minZ() + t.maxZ()) / 2.0;
+        double rx = t.sizeX() / 2.0 + WALL_MARGIN - WALL_THICKNESS;
+        double rz = t.sizeZ() / 2.0 + WALL_MARGIN - WALL_THICKNESS;
+        double nx = (x - cx) / rx;
+        double nz = (z - cz) / rz;
+        double angle = Math.atan2(nz, nx);
+        double d = Math.sqrt(nx * nx + nz * nz) + Math.sin(angle * 3) * 0.12
+                + (hash(x, 0, z) % 40) / 400.0;
+        return d > 0.78;
+    }
+
+    private BlockData groundMaterial(ArenaTemplate t, int variety, int x, int y, int z) {
+        int depth = t.minY() - 1 - y;
+        if (t.type() == ArenaType.TERRAIN) {
+            if (depth == 0) {
+                return Material.GRASS_BLOCK.createBlockData();
+            }
+            if (depth <= 3) {
+                return Material.DIRT.createBlockData();
+            }
+            return Material.STONE.createBlockData();
+        }
+        if (variety == 0) {
+            if (depth < 3) {
+                return hash(x, y, z) % 10 < 4 ? Material.SAND.createBlockData()
+                        : Material.SANDSTONE.createBlockData();
+            }
+            return Material.STONE.createBlockData();
+        }
+        if (depth == 0) {
+            return Material.GRASS_BLOCK.createBlockData();
+        }
+        if (depth <= 2) {
+            return Material.DIRT.createBlockData();
+        }
+        return Material.STONE.createBlockData();
+    }
+
+    private int roofBase(ArenaTemplate t) {
+        int low = t.type() == ArenaType.TERRAIN ? TERRAIN_WALL_MIN : NORMAL_WALL_MIN;
+        return Math.max(t.minY() + low - 2, t.maxY() + 1);
+    }
+
+    private int shellTop(ArenaTemplate t) {
+        int wallMax = t.type() == ArenaType.TERRAIN ? TERRAIN_WALL_MAX : NORMAL_WALL_MAX;
+        return Math.max(t.minY() + wallMax, roofBase(t) + ROOF_THICKNESS + 2);
+    }
+
+    private int bedrockY(ArenaTemplate t) {
+        return t.minY() - 1 - (t.type() == ArenaType.TERRAIN
+                ? TERRAIN_GROUND_DEPTH : NORMAL_GROUND_DEPTH);
+    }
+
+    private int wallHeight(ArenaTemplate t, int x, int z, int roofOffset) {
+        boolean terrain = t.type() == ArenaType.TERRAIN;
+        int minH = terrain ? TERRAIN_WALL_MIN : NORMAL_WALL_MIN;
+        int maxH = terrain ? TERRAIN_WALL_MAX : NORMAL_WALL_MAX;
+        int natural = minH + hash(x, z, 0) % (maxH - minH + 1);
+        return Math.max(natural, roofOffset + 2 + hash(x, z, 1) % 2);
+    }
+
+    private BlockData wallMaterial(ArenaTemplate t, int x, int y, int z) {
+        if (t.type() != ArenaType.TERRAIN) {
+            boolean pillar = ((x % 4) + 4) % 4 == 0 || ((z % 4) + 4) % 4 == 0;
+            return pillar ? Material.SPRUCE_LOG.createBlockData() : Material.COBBLESTONE.createBlockData();
+        }
+        int roll = hash(x, y, z) % 100;
+        if (y < 8) {
+            return (roll < 70 ? Material.DEEPSLATE
+                    : roll < 90 ? Material.TUFF : Material.STONE).createBlockData();
+        }
+        if (roll < 15) {
+            return Material.TUFF.createBlockData();
+        }
+        if (roll < 25) {
+            return Material.DEEPSLATE.createBlockData();
+        }
+        return Material.STONE.createBlockData();
+    }
+
+    private int hash(int x, int y, int z) {
+        int h = x * 374761393 + y * 668265263 + z * 2147483647;
+        h = (h ^ (h >>> 13)) * 1274126177;
+        return (h ^ (h >>> 16)) & 0x7FFFFFFF;
+    }
+
+    public boolean isProtected(World world, int x, int y, int z) {
+        for (ArenaInstance instance : active) {
+            ArenaTemplate t = instance.template();
+            if (!world.equals(t.world())) {
+                continue;
+            }
+            int bx = x - instance.dx();
+            int by = y - instance.dy();
+            int bz = z - instance.dz();
+            if (bx < t.minX() - WALL_MARGIN || bx > t.maxX() + WALL_MARGIN
+                    || bz < t.minZ() - WALL_MARGIN || bz > t.maxZ() + WALL_MARGIN) {
+                continue;
+            }
+            if (bx < t.minX() - WALL_MARGIN || bx > t.maxX() + WALL_MARGIN
+                    || bz < t.minZ() - WALL_MARGIN || bz > t.maxZ() + WALL_MARGIN) {
+                continue;
+            }
+            if (by == bedrockY(t)) {
+                return true;
+            }
+            if (by <= bedrockY(t) || by > shellTop(t)) {
+                continue;
+            }
+            int o1x = t.minX() - WALL_MARGIN;
+            int o2x = t.maxX() + WALL_MARGIN;
+            int o1z = t.minZ() - WALL_MARGIN;
+            int o2z = t.maxZ() + WALL_MARGIN;
+            boolean ring = bx <= o1x + WALL_THICKNESS - 1 || bx >= o2x - WALL_THICKNESS + 1
+                    || bz <= o1z + WALL_THICKNESS - 1 || bz >= o2z - WALL_THICKNESS + 1;
+            if (ring) {
+                return true;
+            }
+            if (by >= roofBase(t) && by < roofBase(t) + ROOF_THICKNESS) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean aboveCeiling(World world, int x, int y, int z) {
+        for (ArenaInstance instance : active) {
+            ArenaTemplate t = instance.template();
+            if (!world.equals(t.world())) {
+                continue;
+            }
+            int bx = x - instance.dx();
+            int by = y - instance.dy();
+            int bz = z - instance.dz();
+            if (bx < t.minX() - WALL_MARGIN || bx > t.maxX() + WALL_MARGIN
+                    || bz < t.minZ() - WALL_MARGIN || bz > t.maxZ() + WALL_MARGIN) {
+                continue;
+            }
+            return by > shellTop(t);
+        }
+        return false;
+    }
+
+    public void release(ArenaInstance instance) {
+        ArenaTemplate t = instance.template();
+        World world = t.world();
+        if (world == null) {
+            return;
+        }
+        int x1 = t.minX() - WALL_MARGIN;
+        int x2 = t.maxX() + WALL_MARGIN;
+        int z1 = t.minZ() - WALL_MARGIN;
+        int z2 = t.maxZ() + WALL_MARGIN;
+        int top = shellTop(t);
+        for (int x = x1; x <= x2; x++) {
+            for (int y = bedrockY(t); y <= top; y++) {
+                for (int z = z1; z <= z2; z++) {
+                    world.getBlockAt(x + instance.dx(), y + instance.dy(), z + instance.dz())
+                            .setBlockData(Material.AIR.createBlockData(), false);
+                }
+            }
+        }
+        active.remove(instance);
+        slots.put(instance.slot(), false);
+    }
+
+    public int activeInstances() {
+        int n = 0;
+        for (boolean used : slots.values()) {
+            if (used) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    private int allocateSlot() {
+        for (Map.Entry<Integer, Boolean> e : slots.entrySet()) {
+            if (!e.getValue()) {
+                e.setValue(true);
+                return e.getKey();
+            }
+        }
+        int slot = nextSlot++;
+        slots.put(slot, true);
+        return slot;
+    }
+
+    private void copy(World world, int x1, int y1, int z1, int x2, int y2, int z2, int dx, int dy, int dz) {
+        for (int x = x1; x <= x2; x++) {
+            for (int y = y1; y <= y2; y++) {
+                for (int z = z1; z <= z2; z++) {
+                    BlockData data = world.getBlockAt(x, y, z).getBlockData();
+                    world.getBlockAt(x + dx, y + dy, z + dz).setBlockData(data, false);
+                }
+            }
+        }
+    }
+
+    private void load() {
+        File file = new File(plugin.getDataFolder(), "arenas.yml");
+        if (!file.exists()) {
+            return;
+        }
+        YamlConfiguration cfg = YamlConfiguration.loadConfiguration(file);
+        ConfigurationSection root = cfg.getConfigurationSection("templates");
+        if (root == null) {
+            return;
+        }
+        for (String key : root.getKeys(false)) {
+            ConfigurationSection s = root.getConfigurationSection(key);
+            String world = s.getString("world");
+            ArenaType type = ArenaType.parse(s.getString("type", "NORMAL"));
+            Location spawnA = Msg.readLocation(s, "spawnA");
+            Location spawnB = Msg.readLocation(s, "spawnB");
+            if (world == null || type == null || spawnA == null || spawnB == null) {
+                continue;
+            }
+            templates.put(key, new ArenaTemplate(s.getString("name", key), type, world,
+                    s.getInt("x1"), s.getInt("y1"), s.getInt("z1"),
+                    s.getInt("x2"), s.getInt("y2"), s.getInt("z2"),
+                    spawnA, spawnB));
+        }
+    }
+
+    public void save() {
+        File file = new File(plugin.getDataFolder(), "arenas.yml");
+        YamlConfiguration cfg = new YamlConfiguration();
+        for (ArenaTemplate t : templates.values()) {
+            String key = t.name().toLowerCase();
+            cfg.set("templates." + key + ".name", t.name());
+            cfg.set("templates." + key + ".type", t.type().name());
+            cfg.set("templates." + key + ".world", t.worldName());
+            cfg.set("templates." + key + ".x1", t.minX());
+            cfg.set("templates." + key + ".y1", t.minY());
+            cfg.set("templates." + key + ".z1", t.minZ());
+            cfg.set("templates." + key + ".x2", t.maxX());
+            cfg.set("templates." + key + ".y2", t.maxY());
+            cfg.set("templates." + key + ".z2", t.maxZ());
+            Msg.writeLocation(cfg, "templates." + key + ".spawnA", t.spawnA());
+            Msg.writeLocation(cfg, "templates." + key + ".spawnB", t.spawnB());
+        }
+        try {
+            cfg.save(file);
+        } catch (IOException e) {
+            plugin.getLogger().severe("Could not save arenas.yml: " + e.getMessage());
+        }
+    }
+}

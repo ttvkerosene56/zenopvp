@@ -1,0 +1,141 @@
+package club.pvp.kit;
+
+import club.pvp.PvpClubPlugin;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.inventory.ItemStack;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+public final class PlayerKits {
+
+    private static final int CONTENT_SLOTS = 36;
+
+    private final PvpClubPlugin plugin;
+    private final Map<UUID, Map<String, Layout>> layouts = new HashMap<>();
+
+    public PlayerKits(PvpClubPlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    public static final class Layout {
+        public ItemStack[] contents = new ItemStack[CONTENT_SLOTS];
+        public ItemStack offhand;
+        public int trim = -1;
+        public int shield = -1;
+    }
+
+    private Map<String, Layout> map(UUID player) {
+        return layouts.computeIfAbsent(player, this::load);
+    }
+
+    private Map<String, Layout> load(UUID player) {
+        Map<String, Layout> out = new HashMap<>();
+        File file = new File(new File(plugin.getDataFolder(), "playerkits"), player + ".yml");
+        if (!file.exists()) {
+            return out;
+        }
+        YamlConfiguration cfg = YamlConfiguration.loadConfiguration(file);
+        ConfigurationSection root = cfg.getConfigurationSection("kits");
+        if (root == null) {
+            return out;
+        }
+        for (String kitName : root.getKeys(false)) {
+            ConfigurationSection s = root.getConfigurationSection(kitName);
+            if (s == null) {
+                continue;
+            }
+            Layout layout = new Layout();
+            for (String key : s.getKeys(false)) {
+                try {
+                    layout.contents[Integer.parseInt(key)] = s.getItemStack(key);
+                } catch (NumberFormatException ignored) {
+                }
+            }
+            layout.offhand = s.getItemStack("offhand");
+            layout.trim = s.getInt("trim", -1);
+            layout.shield = s.getInt("shield", -1);
+            out.put(kitName.toLowerCase(), layout);
+        }
+        return out;
+    }
+
+    public boolean hasLayout(UUID player, String kitName) {
+        return map(player).containsKey(kitName.toLowerCase());
+    }
+
+    public ItemStack[] contents(UUID player, Kit kit) {
+        Layout stored = map(player).get(kit.name().toLowerCase());
+        return stored != null ? stored.contents : kit.contents();
+    }
+
+    public ItemStack offhand(UUID player, Kit kit) {
+        Layout stored = map(player).get(kit.name().toLowerCase());
+        if (stored != null && stored.offhand != null) {
+            return stored.offhand;
+        }
+        return kit.offhand();
+    }
+
+    public int trimIndex(UUID player, String kitName) {
+        Layout stored = map(player).get(kitName.toLowerCase());
+        return stored != null ? stored.trim : -1;
+    }
+
+    public int shieldIndex(UUID player, String kitName) {
+        Layout stored = map(player).get(kitName.toLowerCase());
+        return stored != null ? stored.shield : -1;
+    }
+
+    public void save(UUID player, String kitName, ItemStack[] contents, int trim, int shield) {
+        Layout layout = new Layout();
+        layout.contents = contents;
+        layout.trim = trim;
+        layout.shield = shield;
+        map(player).put(kitName.toLowerCase(), layout);
+        File dir = new File(plugin.getDataFolder(), "playerkits");
+        if (!dir.exists() && !dir.mkdirs()) {
+            plugin.getLogger().severe("Could not create playerkits folder");
+            return;
+        }
+        YamlConfiguration cfg = new YamlConfiguration();
+        String base = "kits." + kitName.toLowerCase();
+        for (int i = 0; i < contents.length && i < CONTENT_SLOTS; i++) {
+            if (contents[i] != null) {
+                cfg.set(base + "." + i, contents[i]);
+            }
+        }
+        if (trim >= 0) {
+            cfg.set(base + ".trim", trim);
+        }
+        if (shield >= 0) {
+            cfg.set(base + ".shield", shield);
+        }
+        try {
+            cfg.save(new File(dir, player + ".yml"));
+        } catch (IOException e) {
+            plugin.getLogger().severe("Could not save kit layout for " + player + ": " + e.getMessage());
+        }
+    }
+
+    public void reset(UUID player, String kitName) {
+        if (map(player).remove(kitName.toLowerCase()) == null) {
+            return;
+        }
+        File file = new File(new File(plugin.getDataFolder(), "playerkits"), player + ".yml");
+        if (!file.exists()) {
+            return;
+        }
+        YamlConfiguration cfg = YamlConfiguration.loadConfiguration(file);
+        cfg.set("kits." + kitName.toLowerCase(), null);
+        try {
+            cfg.save(file);
+        } catch (IOException e) {
+            plugin.getLogger().severe("Could not reset kit layout for " + player + ": " + e.getMessage());
+        }
+    }
+}

@@ -1,0 +1,270 @@
+package club.pvp.command;
+
+import club.pvp.PvpClubPlugin;
+import club.pvp.arena.ArenaType;
+import club.pvp.arena.ArenaManager;
+import club.pvp.util.Msg;
+import club.pvp.vip.Rank;
+import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
+import org.bukkit.entity.Player;
+
+import java.util.List;
+import java.util.Locale;
+
+public final class PvpClubCommand implements CommandExecutor, TabCompleter {
+
+    private static final List<String> ADMIN = List.of("setlobby", "lobbypos1", "lobbypos2", "lobbybackup", "lobbyrestore",
+            "pos1", "pos2", "spawn", "createtemplate", "createkit", "templates", "kits", "instances", "vip", "unvip");
+
+    private final PvpClubPlugin plugin;
+
+    public PvpClubCommand(PvpClubPlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length == 0) {
+            if (sender instanceof Player player) {
+                Msg.send(player, "§7Player commands: §e/stats§7, §e/leave§7, §e/resign§7, §e/party");
+            } else {
+                Msg.send(sender, "§7Admin: vip <player>, unvip <player>, kits, templates, instances, "
+                        + "lobbybackup, lobbyrestore");
+            }
+            return true;
+        }
+        if (!sender.hasPermission("pvpclub.admin")) {
+            Msg.send(sender, "§cNo permission.");
+            return true;
+        }
+        Player player = sender instanceof Player p ? p : null;
+        handleAdmin(sender, player, args[0].toLowerCase(Locale.ROOT), args);
+        return true;
+    }
+
+    private void handleAdmin(CommandSender sender, Player player, String sub, String[] args) {
+        ArenaManager.Draft draft = player == null ? null : plugin.arenas().draft(player.getUniqueId());
+        switch (sub) {
+            case "setlobby" -> {
+                if (player == null) {
+                    Msg.send(sender, "§cIn-game only.");
+                    return;
+                }
+                plugin.lobby().setLobby(player.getLocation());
+                plugin.lobby().toLobby(player);
+                Msg.send(player, "§aLobby set to your position.");
+            }
+            case "lobbypos1" -> {
+                if (player == null) {
+                    Msg.send(sender, "§cIn-game only.");
+                    return;
+                }
+                plugin.lobby().setLobbyPos1(player.getLocation());
+                Msg.send(sender, plugin.lobby().regionSet() ? "§aLobby pos1 set. Spawn region fully protected."
+                        : "§aLobby pos1 set. Now run §e/zpvp lobbypos2§a.");
+            }
+            case "lobbypos2" -> {
+                if (player == null) {
+                    Msg.send(sender, "§cIn-game only.");
+                    return;
+                }
+                plugin.lobby().setLobbyPos2(player.getLocation());
+                Msg.send(sender, plugin.lobby().regionSet() ? "§aLobby pos2 set. Spawn region fully protected."
+                        : "§aLobby pos2 set. Now run §e/zpvp lobbypos1§a.");
+            }
+            case "lobbybackup" -> {
+                int blocks = plugin.lobby().saveSnapshot();
+                if (blocks >= 0) {
+                    Msg.send(sender, "§aLobby snapshot saved (§e" + blocks + "§a blocks).");
+                } else {
+                    Msg.send(sender, "§cCould not save snapshot. Set the region first with §e/zpvp lobbypos1§c and §e/zpvp lobbypos2§c.");
+                }
+            }
+            case "lobbyrestore" -> {
+                int result = plugin.lobby().restoreSnapshot(sender);
+                if (result == -1) {
+                    Msg.send(sender, "§cNo lobby snapshot found.");
+                } else if (result == -2) {
+                    Msg.send(sender, "§cThe world from the snapshot is not loaded.");
+                } else if (result == -3) {
+                    Msg.send(sender, "§cA restore is already in progress.");
+                } else {
+                    Msg.send(sender, "§aRestoring §e" + result + "§a blocks...");
+                }
+            }
+            case "pos1" -> {
+                if (player == null) {
+                    Msg.send(sender, "§cIn-game only.");
+                    return;
+                }
+                draft.pos1 = player.getLocation();
+                Msg.send(player, "§aPos1 set.");
+            }
+            case "pos2" -> {
+                if (player == null) {
+                    Msg.send(sender, "§cIn-game only.");
+                    return;
+                }
+                draft.pos2 = player.getLocation();
+                Msg.send(player, "§aPos2 set.");
+            }
+            case "spawn" -> {
+                if (player == null) {
+                    Msg.send(sender, "§cIn-game only.");
+                    return;
+                }
+                if (args.length < 2) {
+                    Msg.send(player, "§cUsage: /zpvp spawn <a|b>");
+                    return;
+                }
+                if (args[1].equalsIgnoreCase("a")) {
+                    draft.spawnA = player.getLocation();
+                } else {
+                    draft.spawnB = player.getLocation();
+                }
+                Msg.send(player, "§aSpawn " + args[1].toUpperCase(Locale.ROOT) + " set.");
+            }
+            case "createtemplate" -> {
+                if (player == null) {
+                    Msg.send(sender, "§cIn-game only.");
+                    return;
+                }
+                if (args.length < 3) {
+                    Msg.send(sender, "§cUsage: /zpvp createtemplate <name> <normal|terrain>");
+                    return;
+                }
+                ArenaType type = ArenaType.parse(args[2]);
+                if (type == null) {
+                    Msg.send(sender, "§cUnknown arena type. Use normal or terrain.");
+                    return;
+                }
+                if (plugin.arenas().createTemplate(player.getUniqueId(), args[1], type)) {
+                    Msg.send(sender, "§aArena template §e" + args[1] + "§a created (§e" + type.display()
+                            + "§a). Kits of this type will use it.");
+                } else {
+                    Msg.send(sender, "§cCould not create template. Make sure pos1, pos2, spawn a and spawn b "
+                            + "are set in the same world (max " + ArenaManager.MAX_AXIS + " blocks wide, "
+                            + ArenaManager.MAX_HEIGHT + " tall).");
+                }
+            }
+            case "createkit" -> {
+                if (args.length < 3) {
+                    Msg.send(sender, "§cUsage: /zpvp createkit <name> <normal|terrain> [icon material]");
+                    return;
+                }
+                ArenaType type = ArenaType.parse(args[2]);
+                if (type == null) {
+                    Msg.send(sender, "§cUnknown arena type. Use normal or terrain.");
+                    return;
+                }
+                if (plugin.kits().get(args[1]) != null) {
+                    Msg.send(sender, "§cA kit with that name already exists.");
+                    return;
+                }
+                org.bukkit.Material icon = org.bukkit.Material.IRON_SWORD;
+                if (args.length >= 4) {
+                    org.bukkit.Material parsed = org.bukkit.Material.matchMaterial(args[3]);
+                    if (parsed == null) {
+                        Msg.send(sender, "§cUnknown material " + args[3] + ".");
+                        return;
+                    }
+                    icon = parsed;
+                }
+                plugin.kits().create(args[1], icon, type);
+                Msg.send(sender, "§aKit §e" + args[1] + "§a created with a §e" + type.display()
+                        + "§a arena. Use the kit editor to set its contents.");
+            }
+            case "kits" -> {
+                if (plugin.kits().kits().isEmpty()) {
+                    Msg.send(sender, "§7No kits yet.");
+                    return;
+                }
+                Msg.send(sender, "§7Kits:");
+                plugin.kits().kits().values().forEach(k ->
+                        Msg.send(sender, "§8 - §e" + k.name() + " §7(arena: " + k.arenaType().display()
+                                + ", icon: " + k.icon().name() + ")"));
+            }
+            case "templates" -> {
+                if (plugin.arenas().templates().isEmpty()) {
+                    Msg.send(sender, "§7No arena templates yet.");
+                    return;
+                }
+                Msg.send(sender, "§7Arena templates:");
+                plugin.arenas().templates().values().forEach(t ->
+                        Msg.send(sender, "§8 - §e" + t.name() + " §7(" + t.type().display() + ") in "
+                                + t.worldName()));
+            }
+            case "instances" -> Msg.send(sender, "§7Active arena instances: §e"
+                    + plugin.arenas().activeInstances());
+            case "vip" -> {
+                if (args.length < 2) {
+                    Msg.send(sender, "§cUsage: /zpvp vip <player>");
+                    return;
+                }
+                OfflinePlayer target = Bukkit.getPlayerExact(args[1]);
+                if (target == null) {
+                    target = Bukkit.getOfflinePlayer(args[1]);
+                }
+                plugin.ranks().setRank(target.getUniqueId(), Rank.VIP);
+                String name = target.getName() != null ? target.getName() : args[1];
+                Msg.send(sender, "§aGave §6VIP §ato §e" + name + "§a.");
+                if (target.isOnline() && target.getPlayer() != null
+                        && plugin.matches().get(target.getPlayer().getUniqueId()) == null) {
+                    plugin.lobby().giveLobbyItems(target.getPlayer());
+                }
+            }
+            case "unvip" -> {
+                if (args.length < 2) {
+                    Msg.send(sender, "§cUsage: /zpvp unvip <player>");
+                    return;
+                }
+                OfflinePlayer target = Bukkit.getPlayerExact(args[1]);
+                if (target == null) {
+                    target = Bukkit.getOfflinePlayer(args[1]);
+                }
+                plugin.ranks().setRank(target.getUniqueId(), Rank.NONE);
+                String name = target.getName() != null ? target.getName() : args[1];
+                Msg.send(sender, "§aRemoved §6VIP §afrom §e" + name + "§a.");
+                if (target.isOnline() && target.getPlayer() != null
+                        && plugin.matches().get(target.getPlayer().getUniqueId()) == null
+                        && plugin.lobby().isLobbyWorld(target.getPlayer().getWorld())) {
+                    Player t = target.getPlayer();
+                    t.getInventory().setArmorContents(null);
+                    plugin.lobby().giveLobbyItems(t);
+                }
+            }
+            default -> Msg.send(sender, "§7Admin: setlobby, lobbypos1, lobbypos2, lobbybackup, lobbyrestore, "
+                    + "pos1, pos2, spawn <a|b>, createtemplate <name> <type>, createkit <name> <type> [icon], "
+                    + "kits, templates, instances, vip <player>, unvip <player>");
+        }
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (!sender.hasPermission("pvpclub.admin")) {
+            return List.of();
+        }
+        if (args.length == 1) {
+            return ADMIN.stream().filter(s -> s.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("spawn")) {
+            return List.of("a", "b");
+        }
+        if (args.length == 2 && (args[0].equalsIgnoreCase("vip") || args[0].equalsIgnoreCase("unvip"))) {
+            return Bukkit.getOnlinePlayers().stream().map(Player::getName)
+                    .filter(n -> n.toLowerCase(Locale.ROOT).startsWith(args[1].toLowerCase(Locale.ROOT)))
+                    .toList();
+        }
+        if (args.length == 3 && (args[0].equalsIgnoreCase("createtemplate")
+                || args[0].equalsIgnoreCase("createkit"))) {
+            return List.of("normal", "terrain").stream()
+                    .filter(s -> s.startsWith(args[2].toLowerCase(Locale.ROOT))).toList();
+        }
+        return List.of();
+    }
+}
