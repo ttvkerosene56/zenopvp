@@ -253,7 +253,8 @@ public final class KitEditorListener implements Listener {
         editor.item(SAVE_SLOT, Items.build(Material.LIME_DYE, "§a§lSave Kit",
                 List.of("§7Save your own loadout"),
                 "editor_save", ZenoPvPPlugin.ITEM_KEY));
-        boolean vip = plugin.ranks().rank(player.getUniqueId()) == Rank.VIP || player.isOp();
+        boolean vip = plugin.ranks().rank(player.getUniqueId()) == Rank.VIP || player.isOp()
+                || player.hasPermission("zenopvp.admin");
         pendingTrim.put(player.getUniqueId(), vip ? plugin.playerKits().trimIndex(player.getUniqueId(), kit.name()) : -1);
         pendingShield.put(player.getUniqueId(), vip ? plugin.playerKits().shieldIndex(player.getUniqueId(), kit.name()) : -1);
         editor.item(TRIM_SLOT, trimButton(player));
@@ -289,7 +290,8 @@ public final class KitEditorListener implements Listener {
         }
         if (slot == TRIM_SLOT || slot == SHIELD_SLOT) {
             event.setCancelled(true);
-            if (plugin.ranks().rank(player.getUniqueId()) != Rank.VIP && !player.isOp()) {
+            if (plugin.ranks().rank(player.getUniqueId()) != Rank.VIP && !player.isOp()
+                    && !player.hasPermission("zenopvp.admin")) {
                 Msg.send(player, "§cTrims and shield designs are for §6VIP§c only!");
                 return;
             }
