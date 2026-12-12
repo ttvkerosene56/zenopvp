@@ -252,6 +252,23 @@ public final class ArenaManager {
         return (h ^ (h >>> 16)) & 0x7FFFFFFF;
     }
 
+    public boolean inActiveArena(World world, int x, int y, int z) {
+        for (ArenaInstance instance : active) {
+            ArenaTemplate t = instance.template();
+            if (!world.equals(t.world())) {
+                continue;
+            }
+            int bx = x - instance.dx();
+            int bz = z - instance.dz();
+            if (bx >= t.minX() - WALL_MARGIN && bx <= t.maxX() + WALL_MARGIN
+                    && bz >= t.minZ() - WALL_MARGIN && bz <= t.maxZ() + WALL_MARGIN
+                    && y >= bedrockY(t) && y <= shellTop(t)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public boolean isProtected(World world, int x, int y, int z) {
         for (ArenaInstance instance : active) {
             ArenaTemplate t = instance.template();

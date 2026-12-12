@@ -2,11 +2,15 @@ package club.pvp.listener;
 
 import club.pvp.PvpClubPlugin;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.entity.Creeper;
+import org.bukkit.entity.TNTPrimed;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 
 public final class ArenaProtectionListener implements Listener {
@@ -37,6 +41,33 @@ public final class ArenaProtectionListener implements Listener {
                 loc.getWorld(), loc.getBlockX(), loc.getBlockY(), loc.getBlockZ())) {
             event.setCancelled(true);
         }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onTntPlace(BlockPlaceEvent event) {
+        if (event.getBlockPlaced().getType() != Material.TNT
+                || !inArena(event.getBlockPlaced().getLocation())) {
+            return;
+        }
+        Location loc = event.getBlockPlaced().getLocation().add(0.5, 0, 0.5);
+        event.getBlockPlaced().setType(Material.AIR);
+        TNTPrimed tnt = loc.getWorld().spawn(loc, TNTPrimed.class);
+        tnt.setFuseTicks(1);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onCreeperSpawn(CreatureSpawnEvent event) {
+        if (event.getSpawnReason() != CreatureSpawnEvent.SpawnReason.SPAWN_EGG
+                || !(event.getEntity() instanceof Creeper creeper)
+                || !inArena(event.getLocation())) {
+            return;
+        }
+        creeper.setIgnited(true);
+    }
+
+    private boolean inArena(Location loc) {
+        return loc.getWorld() != null && plugin.arenas().inActiveArena(
+                loc.getWorld(), loc.getBlockX(), loc.getBlockY(), loc.getBlockZ());
     }
 
     @EventHandler(ignoreCancelled = true)
