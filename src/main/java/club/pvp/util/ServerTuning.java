@@ -39,7 +39,7 @@ public final class ServerTuning implements Listener {
             return;
         }
         World main = Bukkit.getWorlds().get(0);
-        for (String suffix : new String[]{"_nether", "_end"}) {
+        for (String suffix : new String[]{"_nether", "_the_end"}) {
             String name = main.getName() + suffix;
             World world = Bukkit.getWorld(name);
             if (world == null) {
@@ -139,8 +139,12 @@ public final class ServerTuning implements Listener {
     }
 
     private void patchGlobalConfig() {
-        Path file = plugin.getDataFolder().getParentFile().getParentFile().toPath()
-                .resolve("config").resolve("paper-global.yml");
+        File root = serverRoot();
+        if (root == null) {
+            plugin.getLogger().warning("Could not locate server root; skipping paper-global.yml patch.");
+            return;
+        }
+        Path file = root.toPath().resolve("config").resolve("paper-global.yml");
         if (!Files.exists(file)) {
             return;
         }
@@ -155,5 +159,14 @@ public final class ServerTuning implements Listener {
         } catch (IOException e) {
             plugin.getLogger().warning("Could not patch paper-global.yml: " + e.getMessage());
         }
+    }
+
+    private File serverRoot() {
+        File pluginsDir = plugin.getDataFolder().getParentFile();
+        if (pluginsDir != null && pluginsDir.getParentFile() != null
+                && pluginsDir.getParentFile().exists()) {
+            return pluginsDir.getParentFile();
+        }
+        return Bukkit.getWorldContainer();
     }
 }
