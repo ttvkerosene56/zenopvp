@@ -179,8 +179,13 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                     }
                     icon = parsed;
                 }
-                String kitName = category == KitCategory.SUBTIERS && !args[1].toLowerCase(Locale.ROOT).startsWith("sub:")
-                        ? "sub:" + args[1] : args[1];
+                String kitName = args[1];
+                String lower = kitName.toLowerCase(Locale.ROOT);
+                if (category == KitCategory.SUBTIERS && !lower.startsWith("sub:")) {
+                    kitName = "sub:" + kitName;
+                } else if (category == KitCategory.CUSTOMS && !lower.startsWith("kero:")) {
+                    kitName = "kero:" + kitName;
+                }
                 plugin.kits().create(kitName, icon, ArenaType.NORMAL, category);
                 Msg.send(sender, "§aKit §e" + kitName + "§a created in §e" + category.display()
                         + "§a. Arena: §e" + plugin.kits().get(kitName).arenaType().display()

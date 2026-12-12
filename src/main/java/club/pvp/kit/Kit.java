@@ -34,7 +34,21 @@ public final class Kit {
     }
 
     public String display() {
-        return name.startsWith("sub:") ? name.substring(4) : name;
+        if (name.startsWith("sub:")) {
+            return name.substring(4);
+        }
+        if (name.startsWith("kero:")) {
+            return name.substring(5);
+        }
+        return name;
+    }
+
+    public boolean isSubtier() {
+        return category == KitCategory.SUBTIERS || name.startsWith("sub:");
+    }
+
+    public boolean isCustom() {
+        return category == KitCategory.CUSTOMS || name.startsWith("kero:");
     }
 
     public String name() {
@@ -154,8 +168,9 @@ public final class Kit {
         kit.setFirstTo(s.getInt("firstTo", 1));
         KitCategory cat = KitCategory.parse(s.getString("category"));
         if (cat == null) {
-            cat = name.toLowerCase(Locale.ROOT).startsWith("sub:")
-                    ? KitCategory.SUBTIERS : KitCategory.NORMAL;
+            String lower = name.toLowerCase(Locale.ROOT);
+            cat = lower.startsWith("sub:") ? KitCategory.SUBTIERS
+                    : lower.startsWith("kero:") ? KitCategory.CUSTOMS : KitCategory.NORMAL;
         }
         kit.setCategory(cat);
         return kit;

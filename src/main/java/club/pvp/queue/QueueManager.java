@@ -264,11 +264,11 @@ public final class QueueManager {
     }
 
     private boolean isSubtier(Kit kit) {
-        return kit.category() == KitCategory.SUBTIERS || kit.name().startsWith("sub:");
+        return kit.isSubtier();
     }
 
     private boolean isCustom(Kit kit) {
-        return kit.category() == KitCategory.CUSTOMS;
+        return kit.isCustom();
     }
 
     private void handleQueueClick(Player player, InventoryClickEvent event, boolean ranked) {
