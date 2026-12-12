@@ -1,12 +1,17 @@
 package club.pvp.vip;
 
 import club.pvp.ZenoPvPPlugin;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 
 public final class TabListTags implements Listener {
+
+    private static final String HEADER = "§c§lZENOPVP\n§fOfficial ZenoTiers PvP Server!";
+    private static final String DASH_LINE = "§c&m----------------------------------------";
 
     private final ZenoPvPPlugin plugin;
 
@@ -19,7 +24,17 @@ public final class TabListTags implements Listener {
         apply(event.getPlayer());
     }
 
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        refreshAll();
+    }
+
     public void apply(Player player) {
+        applyListName(player);
+        applyHeaderFooter(player);
+    }
+
+    public void applyListName(Player player) {
         String name = player.getName();
         if (player.isOp() || player.hasPermission("zenopvp.admin")) {
             player.setPlayerListName("§5§lADMIN §5" + name);
@@ -28,5 +43,17 @@ public final class TabListTags implements Listener {
         } else {
             player.setPlayerListName("§f" + name);
         }
+    }
+
+    public void refreshAll() {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            apply(p);
+        }
+    }
+
+    private void applyHeaderFooter(Player player) {
+        player.setPlayerListHeader(HEADER);
+        player.setPlayerListFooter("§7Online: §f" + Bukkit.getOnlinePlayers().size()
+                + "\n" + DASH_LINE + "\n§fHave fun!");
     }
 }
