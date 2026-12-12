@@ -5,6 +5,9 @@ import club.pvp.kit.Kit;
 import club.pvp.match.Match;
 import club.pvp.match.MatchManager;
 import club.pvp.util.Msg;
+import net.md_5.bungee.api.chat.ClickEvent;
+import net.md_5.bungee.api.chat.HoverEvent;
+import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -22,7 +25,6 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public final class TournamentManager implements MatchManager.EndListener {
 
-    private static final int JOIN_SECONDS = 60;
     private static final int NEXT_ROUND_DELAY_TICKS = 100;
 
     private final ZenoPvPPlugin plugin;
@@ -31,9 +33,9 @@ public final class TournamentManager implements MatchManager.EndListener {
     private final List<UUID> advancing = new ArrayList<>();
     private State state = State.IDLE;
     private Kit kit;
+    private String hostName;
     private int targetSize;
     private int round;
-    private BukkitTask joinTimer;
     private BukkitTask roundTask;
 
     private enum State { IDLE, JOINING, RUNNING }
@@ -43,27 +45,29 @@ public final class TournamentManager implements MatchManager.EndListener {
         plugin.matches().addEndListener(this);
     }
 
-    public void begin(CommandSender starter, String kitName, int size) {
+    public void host(CommandSender sender, String kitName, int size) {
         if (state != State.IDLE) {
-            Msg.send(starter, "§cA tournament is already open. Use §e/zpvp tournamentstop§c first.");
+            Msg.send(sender, "§cA tournament is already open. Use §e/tournament disband§c or §e/tournament cancel§c first.");
             return;
         }
         Kit k = plugin.kits().get(kitName);
         if (k == null) {
-            Msg.send(starter, "§cUnknown kit.");
+            Msg.send(sender, "§cUnknown kit.");
+            return;
+        }
+        if (size < 2) {
+            Msg.send(sender, "§cSize must be at least 2 (e.g. /tournament host " + kitName + " 16).");
             return;
         }
         state = State.JOINING;
         kit = k;
-        targetSize = size >= 2 ? size : 0;
+        hostName = name(sender);
+        targetSize = size;
         participants.clear();
         advancing.clear();
         liveMatches.clear();
         round = 0;
-        broadcast("§e" + name(starter) + " opened a §f" + k.display() + "§e tournament! "
-                + "Type §f/tournament join§e to enter"
-                + (targetSize > 0 ? " §7(" + targetSize + " slots)" : " §7(60 seconds)"));
-        joinTimer = Bukkit.getScheduler().runTaskLater(plugin, this::closeJoining, JOIN_SECONDS * 20L);
+        broadcastJoinMessage();
     }
 
     public void join(Player player) {
@@ -83,11 +87,12 @@ public final class TournamentManager implements MatchManager.EndListener {
             Msg.send(player, "§cYou already joined the tournament.");
             return;
         }
-        broadcast("§e" + player.getName() + " joined the tournament §7(" + participants.size()
-                + (targetSize > 0 ? "/" + targetSize : "") + ")");
         if (targetSize > 0 && participants.size() >= targetSize) {
-            start();
+            broadcastJoinMessage();
+            broadcast("§eThe tournament is full — §f" + hostName + "§e can start it with §f/tournament start");
+            return;
         }
+        broadcastJoinMessage();
     }
 
     public void leave(Player player) {
@@ -95,39 +100,17 @@ public final class TournamentManager implements MatchManager.EndListener {
             Msg.send(player, "§cYou are not in the tournament lobby.");
             return;
         }
-        broadcast("§e" + player.getName() + " left the tournament.");
+        broadcastJoinMessage();
     }
 
-    public void info(CommandSender sender) {
-        switch (state) {
-            case IDLE -> Msg.send(sender, "§7No tournament right now. Ask an admin to run §e/zpvp tournament <kit>§7.");
-            case JOINING -> Msg.send(sender, "§e" + kit.display() + "§7 tournament — joining open, "
-                    + participants.size() + (targetSize > 0 ? "/" + targetSize : "")
-                    + " players in. §e/tournament join");
-            case RUNNING -> Msg.send(sender, "§e" + kit.display() + "§7 tournament — round " + round
-                    + " running, " + participants.size() + " players entered.");
-        }
-    }
-
-    public void cancel(CommandSender sender) {
+    public void start(CommandSender sender) {
         if (state == State.IDLE) {
-            Msg.send(sender, "§cNo tournament is running.");
+            Msg.send(sender, "§cNo tournament is open. Host one with §e/tournament host <kit> <size>§c.");
             return;
         }
-        stop();
-        broadcast("§eThe tournament was cancelled.");
-    }
-
-    private void closeJoining() {
-        if (state == State.JOINING) {
-            start();
-        }
-    }
-
-    private void start() {
-        if (joinTimer != null) {
-            joinTimer.cancel();
-            joinTimer = null;
+        if (state == State.RUNNING) {
+            Msg.send(sender, "§cThe tournament is already running.");
+            return;
         }
         if (participants.size() < 2) {
             stop();
@@ -139,6 +122,63 @@ public final class TournamentManager implements MatchManager.EndListener {
         Collections.shuffle(players);
         broadcast("§eThe §f" + kit.display() + "§e tournament started with §f" + players.size() + "§e players!");
         runRound(players);
+    }
+
+    public void broadcastJoin(CommandSender sender) {
+        if (state == State.IDLE) {
+            Msg.send(sender, "§cNo tournament is open.");
+            return;
+        }
+        if (state == State.RUNNING) {
+            Msg.send(sender, "§cThe tournament already started.");
+            return;
+        }
+        broadcastJoinMessage();
+    }
+
+    public void disband(CommandSender sender) {
+        if (state == State.IDLE) {
+            Msg.send(sender, "§cNo tournament is running.");
+            return;
+        }
+        stop();
+        broadcast("§eThe tournament was disbanded.");
+    }
+
+    public void cancel(CommandSender sender) {
+        if (state == State.IDLE) {
+            Msg.send(sender, "§cNo tournament is open.");
+            return;
+        }
+        if (state == State.RUNNING) {
+            Msg.send(sender, "§cThe tournament already started. Use §e/tournament disband§c to end it.");
+            return;
+        }
+        stop();
+        broadcast("§eThe tournament was cancelled.");
+    }
+
+    public void info(CommandSender sender) {
+        switch (state) {
+            case IDLE -> Msg.send(sender, "§7No tournament right now. Operators and moderators can run §e/tournament host <kit> <size>§7.");
+            case JOINING -> Msg.send(sender, "§e" + kit.display() + "§7 tournament hosted by §e" + hostName
+                    + "§7 — " + participants.size() + "/" + targetSize + " players in. §e/tournament join");
+            case RUNNING -> Msg.send(sender, "§e" + kit.display() + "§7 tournament — round " + round
+                    + " running, " + participants.size() + " players entered.");
+        }
+    }
+
+    private void broadcastJoinMessage() {
+        TextComponent message = new TextComponent(
+                "§e" + hostName + " §dis hosting a " + kit.display() + " tournament! §f("
+                        + participants.size() + "/" + targetSize + ") ");
+        TextComponent button = new TextComponent("§a§n[Click to join]");
+        button.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/tournament join"));
+        button.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                TextComponent.fromLegacyText("§aClick to join the tournament!")));
+        Bukkit.spigot().broadcast(message, button);
+        Msg.send(Bukkit.getConsoleSender(), hostName + " is hosting a " + kit.display()
+                + " tournament! (" + participants.size() + "/" + targetSize + ")");
     }
 
     private void runRound(List<UUID> players) {
@@ -229,15 +269,12 @@ public final class TournamentManager implements MatchManager.EndListener {
     private void stop() {
         state = State.IDLE;
         kit = null;
+        hostName = null;
         targetSize = 0;
         round = 0;
         participants.clear();
         advancing.clear();
         liveMatches.clear();
-        if (joinTimer != null) {
-            joinTimer.cancel();
-            joinTimer = null;
-        }
         if (roundTask != null) {
             roundTask.cancel();
             roundTask = null;

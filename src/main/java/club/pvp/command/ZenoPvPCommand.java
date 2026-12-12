@@ -22,7 +22,7 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> ADMIN = List.of("setlobby", "lobbypos1", "lobbypos2", "lobbybackup", "lobbyrestore",
             "pos1", "pos2", "spawn", "createtemplate", "createkit", "savekit", "kitarena", "kiticon", "templates", "kits",
-            "instances", "vip", "unvip", "tester", "untester", "items", "broadcast", "tournament", "tournamentstop");
+            "instances", "vip", "unvip", "tester", "untester", "items", "broadcast");
 
     private final ZenoPvPPlugin plugin;
 
@@ -374,23 +374,6 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                 }
                 Msg.send(Bukkit.getConsoleSender(), sb.toString());
             }
-            case "tournament" -> {
-                if (args.length < 2) {
-                    Msg.send(sender, "§cUsage: /zpvp tournament <kit> [size]");
-                    return;
-                }
-                int size = 0;
-                if (args.length >= 3) {
-                    try {
-                        size = Integer.parseInt(args[2]);
-                    } catch (NumberFormatException e) {
-                        Msg.send(sender, "§cSize must be a number (e.g. 4, 8, 16).");
-                        return;
-                    }
-                }
-                plugin.tournaments().begin(sender, args[1], size);
-            }
-            case "tournamentstop" -> plugin.tournaments().cancel(sender);
             case "items" -> {
                 if (player == null) {
                     Msg.send(sender, "§cIn-game only.");
@@ -404,8 +387,7 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                     + "pos1, pos2, spawn <a|b>, createtemplate <name> <type>, createkit <name> <category> [icon], "
                     + "savekit <kit>, "
                     + "kitarena <kit> <type>, kiticon <kit>, kits, templates, instances, vip <player>, unvip <player>, "
-                    + "tester <player>, untester <player>, items, broadcast <message>, "
-                    + "tournament <kit> [size], tournamentstop");
+                    + "tester <player>, untester <player>, items, broadcast <message>");
         }
     }
 
@@ -419,14 +401,6 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("spawn")) {
             return List.of("a", "b");
-        }
-        if (args.length == 2 && args[0].equalsIgnoreCase("tournament")) {
-            return plugin.kits().kits().keySet().stream()
-                    .filter(s -> s.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
-        }
-        if (args.length == 3 && args[0].equalsIgnoreCase("tournament")) {
-            return List.of("4", "8", "16").stream()
-                    .filter(s -> s.startsWith(args[2].toLowerCase(Locale.ROOT))).toList();
         }
         if (args.length == 2 && (args[0].equalsIgnoreCase("vip") || args[0].equalsIgnoreCase("unvip")
                 || args[0].equalsIgnoreCase("tester") || args[0].equalsIgnoreCase("untester"))) {

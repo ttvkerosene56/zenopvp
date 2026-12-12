@@ -36,5 +36,5 @@ commands:
     description: Join our Discord
     usage: /discord
   tournament:
-    description: Join or leave the current tournament
-    usage: /tournament <join|leave|info>
+    description: Tournament system
+    usage: /tournament <host <kit> <size>|start|disband|cancel|broadcast|join|leave|info>
