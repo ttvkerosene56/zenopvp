@@ -38,9 +38,11 @@ public final class LobbyListener implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
-        if (plugin.matches().get(player.getUniqueId()) == null
-                && player.getWalkSpeed() < 0.2f) {
-            player.setWalkSpeed(0.2f);
+        if (plugin.matches().get(player.getUniqueId()) == null) {
+            if (player.getWalkSpeed() < 0.2f) {
+                player.setWalkSpeed(0.2f);
+            }
+            player.removePotionEffect(org.bukkit.potion.PotionEffectType.BLINDNESS);
         }
         event.setJoinMessage("§a[+] §7" + player.getName());
         if (plugin.lobby().isLobbySet()) {

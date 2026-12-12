@@ -278,7 +278,7 @@ public final class KitEditorListener implements Listener {
         if (slot == CANCEL_SLOT) {
             event.setCancelled(true);
             player.closeInventory();
-            KitEditing.restore(player);
+            KitEditing.end(player, true);
             Msg.send(player, "§eKit editing cancelled.");
             plugin.lobby().giveLobbyItems(player, true);
             return;
@@ -315,7 +315,7 @@ public final class KitEditorListener implements Listener {
             plugin.playerKits().reset(player.getUniqueId(), kit.name());
             pendingTrim.remove(player.getUniqueId());
             pendingShield.remove(player.getUniqueId());
-            KitEditing.restore(player);
+            KitEditing.end(player, true);
             Msg.send(player, "§aYour §e" + kit.display() + "§a layout was reset to the default.");
             plugin.lobby().giveLobbyItems(player, true);
             return;
@@ -364,7 +364,7 @@ public final class KitEditorListener implements Listener {
         pendingShield.remove(player.getUniqueId());
         event.setCursor(null);
         player.closeInventory();
-        KitEditing.restore(player);
+        KitEditing.end(player, true);
         Msg.send(player, "§aYour §e" + kit.display() + "§a layout was saved!");
         plugin.lobby().giveLobbyItems(player, true);
     }
@@ -431,7 +431,7 @@ public final class KitEditorListener implements Listener {
         }
         if (event.getInventory().getHolder() instanceof Menu menu && menu.isEditable()
                 && KitEditing.isEditing(player)) {
-            KitEditing.restore(player);
+            KitEditing.end(player, true);
             pendingTrim.remove(player.getUniqueId());
             pendingShield.remove(player.getUniqueId());
             plugin.lobby().giveLobbyItems(player, true);
@@ -443,7 +443,7 @@ public final class KitEditorListener implements Listener {
         pendingTrim.remove(event.getPlayer().getUniqueId());
         pendingShield.remove(event.getPlayer().getUniqueId());
         if (KitEditing.isEditing(event.getPlayer())) {
-            KitEditing.restore(event.getPlayer());
+            KitEditing.end(event.getPlayer(), false);
         }
     }
 }

@@ -4,6 +4,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -57,6 +59,19 @@ public final class KitEditing {
     public static void begin(Player player, String kitName) {
         stash(player);
         EDITING.put(player.getUniqueId(), kitName);
+        player.setWalkSpeed(0f);
+        player.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS,
+                PotionEffect.INFINITE_DURATION, 0, false, false, false));
+    }
+
+    public static void end(Player player, boolean clearInventory) {
+        EDITING.remove(player.getUniqueId());
+        STASH.remove(player.getUniqueId());
+        player.removePotionEffect(PotionEffectType.BLINDNESS);
+        player.setWalkSpeed(0.2f);
+        if (clearInventory) {
+            player.getInventory().clear();
+        }
     }
 
     private static ItemStack[] concat(ItemStack[] a, ItemStack[] b) {
