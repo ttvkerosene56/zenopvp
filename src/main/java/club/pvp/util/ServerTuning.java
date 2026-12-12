@@ -122,6 +122,7 @@ public final class ServerTuning implements Listener {
         world.setGameRule(GameRule.SHOW_DEATH_MESSAGES, false);
         world.setGameRule(GameRule.RANDOM_TICK_SPEED, 0);
         world.setGameRule(GameRule.MOB_GRIEFING, false);
+        world.setGameRule(GameRule.LOCATOR_BAR, false);
     }
 
     private void enableAttributeSwapping() {
