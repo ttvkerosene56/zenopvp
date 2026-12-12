@@ -13,6 +13,8 @@ public final class TabListTags implements Listener {
     private static final String HEADER = "§c§lZENOPVP\n§fOfficial ZenoTiers PvP Server!";
     private static final String DASH_LINE = "§c&m----------------------------------------";
     private static final String OWNER_NAME = "kerosene56";
+    private static final String[] TEAM_ORDER = {
+            "zeno_owner", "zeno_admin", "zeno_mod", "zeno_vip", "zeno_tester", "zeno_default"};
 
     private final ZenoPvPPlugin plugin;
 
@@ -32,7 +34,47 @@ public final class TabListTags implements Listener {
 
     public void apply(Player player) {
         applyListName(player);
+        applyTeam(player);
         applyHeaderFooter(player);
+    }
+
+    private void applyTeam(Player player) {
+        org.bukkit.scoreboard.Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
+        for (String teamName : TEAM_ORDER) {
+            if (board.getTeam(teamName) == null) {
+                board.registerNewTeam(teamName);
+            }
+        }
+        String want = teamName(player);
+        for (String teamName : TEAM_ORDER) {
+            org.bukkit.scoreboard.Team team = board.getTeam(teamName);
+            if (!teamName.equals(want) && team.hasEntry(player.getName())) {
+                team.removeEntry(player.getName());
+            }
+        }
+        org.bukkit.scoreboard.Team team = board.getTeam(want);
+        if (!team.hasEntry(player.getName())) {
+            team.addEntry(player.getName());
+        }
+    }
+
+    private String teamName(Player player) {
+        if (player.getName().equalsIgnoreCase(OWNER_NAME)) {
+            return "zeno_owner";
+        }
+        if (player.isOp() || player.hasPermission("zenopvp.admin")) {
+            return "zeno_admin";
+        }
+        if (player.hasPermission("zenopvp.moderator")) {
+            return "zeno_mod";
+        }
+        if (plugin.ranks().rank(player.getUniqueId()) == Rank.VIP) {
+            return "zeno_vip";
+        }
+        if (plugin.ranks().rank(player.getUniqueId()) == Rank.TESTER) {
+            return "zeno_tester";
+        }
+        return "zeno_default";
     }
 
     public void applyListName(Player player) {
