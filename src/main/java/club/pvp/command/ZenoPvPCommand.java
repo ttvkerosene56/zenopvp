@@ -143,6 +143,7 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                     Msg.send(sender, "§cUnknown arena type. Use normal or terrain.");
                     return;
                 }
+                plugin.arenas().autoDraft(plugin.arenas().draft(player.getUniqueId()), player.getLocation(), type);
                 if (plugin.arenas().createTemplate(player.getUniqueId(), args[1], type)) {
                     Msg.send(sender, "§aArena template §e" + args[1] + "§a created (§e" + type.display()
                             + "§a). Kits of this type will use it.");

@@ -2,6 +2,7 @@ package club.pvp.arena;
 
 import club.pvp.ZenoPvPPlugin;
 import club.pvp.util.Msg;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -33,6 +34,10 @@ public final class ArenaManager {
     private static final int TERRAIN_WALL_MAX = 26;
     private static final int NORMAL_GROUND_DEPTH = 15;
     private static final int TERRAIN_GROUND_DEPTH = 24;
+    private static final int AUTO_GROUND_Y = 64;
+    private static final int AUTO_BASE_X = 100000;
+    private static final int AUTO_BASE_Z = 0;
+    private static final int AUTO_SPACING = 1000;
 
     private final ZenoPvPPlugin plugin;
     private final Map<String, ArenaTemplate> templates = new HashMap<>();
@@ -51,6 +56,33 @@ public final class ArenaManager {
     public ArenaManager(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
         load();
+        ensureAutoTemplates();
+    }
+
+    public void ensureAutoTemplates() {
+        if (Bukkit.getWorlds().isEmpty()) {
+            return;
+        }
+        World world = Bukkit.getWorlds().get(0);
+        registerAuto(world, "Auto Normal", ArenaType.NORMAL, 0);
+        registerAuto(world, "Auto Terrain", ArenaType.TERRAIN, 1);
+        plugin.getLogger().info("Built-in arena maps registered (normal + terrain) — no setup needed.");
+    }
+
+    private void registerAuto(World world, String name, ArenaType type, int index) {
+        boolean terrain = type == ArenaType.TERRAIN;
+        int half = terrain ? 12 : 8;
+        int height = terrain ? 30 : 14;
+        int baseX = AUTO_BASE_X + index * AUTO_SPACING;
+        int baseZ = AUTO_BASE_Z + index * AUTO_SPACING;
+        int minX = baseX - half;
+        int maxX = baseX + half;
+        int minZ = baseZ - half;
+        int maxZ = baseZ + half;
+        Location a = new Location(world, minX + 2.5, AUTO_GROUND_Y + 1, baseZ + 0.5, -90f, 0f);
+        Location b = new Location(world, maxX - 1.5, AUTO_GROUND_Y + 1, baseZ + 0.5, 90f, 0f);
+        templates.put(name.toLowerCase(), new ArenaTemplate(name, type, world.getName(),
+                minX, AUTO_GROUND_Y, minZ, maxX, AUTO_GROUND_Y + height, maxZ, a, b));
     }
 
     public Map<String, ArenaTemplate> templates() {
@@ -68,6 +100,28 @@ public final class ArenaManager {
 
     public Draft draft(UUID player) {
         return drafts.computeIfAbsent(player, k -> new Draft());
+    }
+
+    public void autoDraft(Draft d, Location center, ArenaType type) {
+        boolean terrain = type == ArenaType.TERRAIN;
+        int half = terrain ? 12 : 8;
+        int height = terrain ? 30 : 14;
+        int spawnOffset = terrain ? 8 : 5;
+        int groundY = center.getBlockY() - 1;
+        int x = center.getBlockX();
+        int z = center.getBlockZ();
+        if (d.pos1 == null) {
+            d.pos1 = new Location(center.getWorld(), x - half, groundY, z - half);
+        }
+        if (d.pos2 == null) {
+            d.pos2 = new Location(center.getWorld(), x + half, groundY + height, z + half);
+        }
+        if (d.spawnA == null) {
+            d.spawnA = new Location(center.getWorld(), x - spawnOffset + 0.5, groundY + 1, z - spawnOffset + 0.5);
+        }
+        if (d.spawnB == null) {
+            d.spawnB = new Location(center.getWorld(), x + spawnOffset + 0.5, groundY + 1, z + spawnOffset + 0.5);
+        }
     }
 
     public boolean createTemplate(UUID playerId, String name, ArenaType type) {
@@ -398,6 +452,9 @@ public final class ArenaManager {
             return;
         }
         for (String key : root.getKeys(false)) {
+            if (key.startsWith("auto_")) {
+                continue;
+            }
             ConfigurationSection s = root.getConfigurationSection(key);
             String world = s.getString("world");
             ArenaType type = ArenaType.parse(s.getString("type", "NORMAL"));
@@ -418,6 +475,9 @@ public final class ArenaManager {
         YamlConfiguration cfg = new YamlConfiguration();
         for (ArenaTemplate t : templates.values()) {
             String key = t.name().toLowerCase();
+            if (key.startsWith("auto_")) {
+                continue;
+            }
             cfg.set("templates." + key + ".name", t.name());
             cfg.set("templates." + key + ".type", t.type().name());
             cfg.set("templates." + key + ".world", t.worldName());
