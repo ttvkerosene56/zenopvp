@@ -2,7 +2,9 @@ package club.pvp.duel;
 
 import club.pvp.ZenoPvPPlugin;
 import club.pvp.kit.Kit;
+import club.pvp.menu.KitLayout;
 import club.pvp.menu.Menu;
+import club.pvp.queue.QueueManager;
 import club.pvp.util.Items;
 import club.pvp.util.Msg;
 import net.kyori.adventure.text.Component;
@@ -55,33 +57,58 @@ public final class DuelManager implements Listener {
             Msg.send(challenger, "§cYou are already in a match!");
             return;
         }
-        Menu menu = new Menu(6, "§8Duel §7→ §e" + target.getName());
-        Set<Integer> used = new HashSet<>();
-        for (Kit kit : plugin.kits().kits().values()) {
-            if (kit.name().startsWith("sub:")) {
+        Menu menu = new Menu(KitLayout.ROWS, "§fDuel §7→ §e" + target.getName());
+        Map<Integer, Kit> bySlot = new HashMap<>();
+        Set<String> placed = new HashSet<>();
+        int topSlot = 10;
+        for (String name : QueueManager.topRow()) {
+            Kit kit = plugin.kits().get(name);
+            if (kit == null || kit.name().startsWith("sub:")) {
                 continue;
             }
-            int slot = freeSlot(used);
-            if (slot < 0) {
+            placed.add(displayKey(kit));
+            bySlot.put(topSlot, kit);
+            menu.item(topSlot++, duelIcon(kit));
+        }
+        Kit vanilla = plugin.kits().get("vanilla");
+        if (vanilla == null) {
+            vanilla = plugin.kits().byDisplay("vanilla");
+        }
+        if (vanilla != null && !vanilla.isSubtier() && !vanilla.isCustom()) {
+            placed.add(displayKey(vanilla));
+            bySlot.put(KitLayout.VANILLA_SLOT, vanilla);
+            menu.item(KitLayout.VANILLA_SLOT, duelIcon(vanilla));
+        }
+        Kit spear = plugin.kits().get("spearmace");
+        if (spear == null) {
+            spear = plugin.kits().byDisplay("spear mace");
+        }
+        if (spear != null && !spear.isSubtier() && !spear.isCustom()) {
+            placed.add(displayKey(spear));
+            bySlot.put(KitLayout.SPEAR_SLOT, spear);
+            menu.item(KitLayout.SPEAR_SLOT, duelIcon(spear));
+        }
+        int extraIdx = 0;
+        for (Kit kit : plugin.kits().kits().values()) {
+            if (kit.isSubtier() || kit.isCustom() || placed.contains(displayKey(kit))) {
+                continue;
+            }
+            if (extraIdx >= KitLayout.EXTRA_SLOTS.size()) {
                 break;
             }
+            int slot = KitLayout.EXTRA_SLOTS.get(extraIdx++);
+            bySlot.put(slot, kit);
             menu.item(slot, duelIcon(kit));
         }
-        menu.item(49, Items.build(Material.BARRIER, "§cDueling §e" + target.getName(),
+        menu.item(KitLayout.DISC_SLOT, Items.build(Material.BARRIER, "§cDueling §e" + target.getName(),
                 List.of("§7Left-click a gamemode to duel", "§7Right-click to pick the round count"), null, null));
-        menu.onClick((event) -> handleClick(challenger, target, event));
+        menu.onClick((event) -> handleClick(challenger, target, event, bySlot));
+        KitLayout.frame(menu);
         menu.open(challenger);
     }
 
-    private int freeSlot(Set<Integer> used) {
-        for (int slot = 0; slot < 45; slot++) {
-            if (slot == 49 || used.contains(slot)) {
-                continue;
-            }
-            used.add(slot);
-            return slot;
-        }
-        return -1;
+    private static String displayKey(Kit kit) {
+        return kit.display().toLowerCase(java.util.Locale.ROOT).trim();
     }
 
     private ItemStack duelIcon(Kit kit) {
@@ -98,27 +125,13 @@ public final class DuelManager implements Listener {
                 "§eLeft-click to duel",
                 "§eRight-click to pick the round count"));
         icon.setItemMeta(meta);
-        return icon;
+        return KitLayout.clean(icon);
     }
 
-    private void handleClick(Player challenger, Player target, org.bukkit.event.inventory.InventoryClickEvent event) {
+    private void handleClick(Player challenger, Player target, org.bukkit.event.inventory.InventoryClickEvent event,
+            Map<Integer, Kit> bySlot) {
         event.setCancelled(true);
-        ItemStack item = event.getCurrentItem();
-        if (item == null) {
-            return;
-        }
-        String displayName = item.hasItemMeta() && item.getItemMeta().hasDisplayName()
-                ? item.getItemMeta().getDisplayName().replaceAll("§.", "") : null;
-        if (displayName == null) {
-            return;
-        }
-        Kit kit = null;
-        for (Kit k : plugin.kits().kits().values()) {
-            if (!k.name().startsWith("sub:") && k.display().equalsIgnoreCase(displayName)) {
-                kit = k;
-                break;
-            }
-        }
+        Kit kit = bySlot.get(event.getSlot());
         if (kit == null) {
             return;
         }
