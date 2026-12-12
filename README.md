@@ -1,6 +1,6 @@
 # ZenoPvP
 
-PvP practice plugin for **Paper 1.21.11** (Java 21). Build with `mvn package` — produces `ZenoPvP.jar`.
+PvP practice plugin for **Paper 1.21.11** (Java 21). Produces `ZenoPvP.jar`.
 
 ## Features
 
@@ -27,22 +27,63 @@ PvP practice plugin for **Paper 1.21.11** (Java 21). Build with `mvn package` �
 - Split (blue/red teams with draggable heads) or FFA (toggleable heads) modes, then a kit picker starts the match
 
 ### VIP
-- Granted via `/zpvp vip <player>` (console-friendly for store integration)
+- Granted via `/zenopvp vip <player>` (console-friendly for store integration)
 - Custom armor trims (Amethyst Silence, Iron Flow) and shield designs (Kerosene's Golden Dusk) inside the kit editor
 - Force-equipped unbreakable elytra and a self-renewing wind charge in the lobby
 - Light-blue chat name (ops get purple + bold)
 
 ### Misc
-- `/stats` and `/stats <ign>` GUI with kills, deaths, wins, losses and per-kit ELO
-- Protected lobby region (`/zpvp lobbypos1/2`) with snapshot & chunked restore (`/zpvp lobbybackup`, `/zpvp lobbyrestore`)
+- `/stats` and `/stats <ign>` GUI with kills, deaths, wins, losses, per-kit ELO and recent match history
+- `/elo` for your ratings, `/elo <player>`, `/elo top <gamemode>` for the leaderboard
+- Protected lobby region (`/zenopvp lobbypos1/2`) with snapshot & chunked restore (`/zenopvp lobbybackup`, `/zenopvp lobbyrestore`)
 - Automatic server tuning: daylight/weather frozen, mob spawning off, attribute swapping re-enabled, admin command broadcasts hidden
+- TNT and creeper eggs ignite instantly inside active arenas
+
+## Building from source
+
+### Requirements
+- **Java 21+** (JDK, not just the runtime) — check with `java -version`
+- **Maven 3.9+** — check with `mvn -version`
+- **Git**
+
+### Pull and build
+
+```bash
+git clone https://github.com/ttvkerosene56/zenopvp.git
+cd zenopvp
+mvn package
+```
+
+The finished plugin appears at `target/ZenoPvP.jar`. No extra configuration is needed — Maven pulls the Paper API and dependencies automatically on the first build.
+
+### Install
+
+1. Drop `ZenoPvP.jar` into your server's `plugins/` folder (Paper 1.21.11)
+2. Restart the server — the plugin auto-applies recommended gamerules and creates its data files
+
+### First-time setup (in game, as operator)
+
+1. **Set the lobby spawn:** stand where players should arrive and run `/zenopvp setlobby`
+2. **Protect the spawn region:** stand at two opposite corners of the lobby and run `/zenopvp lobbypos1` then `/zenopvp lobbypos2`
+3. **Back up the lobby** so you can undo grief later: `/zenopvp lobbybackup`
+4. **Create an arena:** mark two opposite corners with `/zenopvp pos1` and `/zenopvp pos2`, then `/zenopvp spawn a` and `/zenopvp spawn b` where the two players should stand, and finish with `/zenopvp createtemplate <name> <normal|terrain>`
+5. **Create kits:** `/zenopvp createkit <name> <normal|terrain> [icon material]`, then use the in-game kit editor item in the lobby to fill its loadout — any kit whose arena type has no template shows as *Temporarily disabled* to players
+6. **Optional — VIPs:** `/zenopvp vip <player>` to grant cosmetics
+
+Players get the queue, kit editor and party items automatically when they join the lobby.
 
 ## Commands
 
 | Command | Description |
 |---|---|
 | `/stats [ign]` | View your or another player's stats |
+| `/elo [me\|top <gamemode>\|<player>]` | ELO ratings and the ranked leaderboard |
 | `/leave`, `/resign` | Leave a queue / forfeit a match |
 | `/party` | Party management |
 | `/duel <ign>` | Challenge a player |
-| `/zpvp` | Admin: `setlobby`, `lobbypos1/2`, `lobbybackup`, `lobbyrestore`, `pos1/pos2`, `spawn`, `createtemplate`, `createkit`, `kits`, `templates`, `instances`, `vip`, `unvip` |
+| `/duelaccept`, `/dueldeny` | Respond to a duel request |
+| `/zenopvp` (alias `/zpvp`) | Admin: `setlobby`, `lobbypos1/2`, `lobbybackup`, `lobbyrestore`, `pos1/pos2`, `spawn`, `createtemplate`, `createkit`, `kits`, `templates`, `instances`, `vip`, `unvip` |
+
+## Configuration
+
+`plugins/ZenoPvP/config.yml` is created on first run and lets you tune duel request expiry, the max first-to count, match time limit, ELO values (default rating, K-factor, floor) and how many recent matches `/stats` keeps.
