@@ -274,6 +274,7 @@ public final class KitEditorListener implements Listener {
             refreshTrimLore(editor.getInventory(), trims);
         }
         editor.open(player);
+        plugin.getLogger().info("[debug] editor opened for " + player.getName() + " kit=" + kit.name());
         Msg.send(player, "§7Editing §e" + kit.name() + "§7. Rearrange the kit's own items, "
                 + "then click §aSave Kit§7.");
     }
@@ -363,8 +364,15 @@ public final class KitEditorListener implements Listener {
 
     @EventHandler
     public void onEditorClick(InventoryClickEvent event) {
-        if (!(event.getInventory().getHolder() instanceof Menu menu) || !menu.isEditable()
-                || !(event.getWhoClicked() instanceof Player player)
+        if (!(event.getInventory().getHolder() instanceof Menu menu) || !menu.isEditable()) {
+            return;
+        }
+        if (event.getWhoClicked() instanceof Player p && event.getSlot() >= CONTENT_SLOTS) {
+            plugin.getLogger().info("[debug] editor click slot=" + event.getSlot()
+                    + " click=" + event.getClick() + " who=" + p.getName()
+                    + " editing=" + KitEditing.isEditing(p));
+        }
+        if (!(event.getWhoClicked() instanceof Player player)
                 || event.getClickedInventory() != event.getInventory()
                 || event.getCurrentItem() == null
                 || !KitEditing.isEditing(player)) {
@@ -398,14 +406,21 @@ public final class KitEditorListener implements Listener {
             refreshTrimRow(inv, kit, i, trims);
         }
         gui.open(player);
+        plugin.getLogger().info("[debug] trim menu opened for " + player.getName());
     }
 
     @EventHandler
     public void onTrimGuiClick(InventoryClickEvent event) {
-        if (!TRIM_TITLE.equals(event.getView().getTitle())) {
+        String viewTitle = event.getView().getTitle();
+        if (!TRIM_TITLE.equals(viewTitle)) {
+            if (event.getWhoClicked() instanceof Player p && viewTitle.contains("Trims")) {
+                plugin.getLogger().info("[debug] trim-title mismatch: '" + viewTitle + "'");
+            }
             return;
         }
         event.setCancelled(true);
+        plugin.getLogger().info("[debug] trim click slot=" + event.getSlot()
+                + " click=" + event.getClick());
         if (!(event.getWhoClicked() instanceof Player player)
                 || event.getClickedInventory() != event.getInventory()
                 || event.getCurrentItem() == null
@@ -432,12 +447,14 @@ public final class KitEditorListener implements Listener {
                 trims[piece * 2] = cycle(trims[piece * 2], Cosmetics.PATTERNS.size(), next);
                 refreshTrimRow(inv, kit, piece, trims);
                 player.updateInventory();
+                plugin.getLogger().info("[debug] pattern piece=" + piece + " -> " + trims[piece * 2]);
                 return;
             }
             if (slot == row + 5) {
                 trims[piece * 2 + 1] = cycle(trims[piece * 2 + 1], Cosmetics.MATERIALS.size(), next);
                 refreshTrimRow(inv, kit, piece, trims);
                 player.updateInventory();
+                plugin.getLogger().info("[debug] material piece=" + piece + " -> " + trims[piece * 2 + 1]);
                 return;
             }
         }
@@ -560,6 +577,8 @@ public final class KitEditorListener implements Listener {
         }
         int[] trims = pendingTrims.getOrDefault(player.getUniqueId(), PlayerKits.emptyTrims());
         int shield = pendingShield.getOrDefault(player.getUniqueId(), -1);
+        plugin.getLogger().info("[debug] saved kit=" + kit.name() + " trims="
+                + java.util.Arrays.toString(trims) + " shield=" + shield);
         plugin.playerKits().save(player.getUniqueId(), kit.name(), contents, trims, shield);
         pendingTrims.remove(player.getUniqueId());
         pendingShield.remove(player.getUniqueId());
