@@ -370,7 +370,7 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                     sb.append(args[i]);
                 }
                 for (Player p : Bukkit.getOnlinePlayers()) {
-                    Msg.send(p, sb.toString());
+                    Msg.actionBar(p, sb.toString());
                 }
                 Msg.send(Bukkit.getConsoleSender(), sb.toString());
             }

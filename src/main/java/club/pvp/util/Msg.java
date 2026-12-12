@@ -5,6 +5,9 @@ import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import net.md_5.bungee.api.ChatMessageType;
+import net.md_5.bungee.api.chat.TextComponent;
 
 public final class Msg {
 
@@ -15,6 +18,10 @@ public final class Msg {
 
     public static void send(CommandSender to, String message) {
         to.sendMessage(PREFIX + message);
+    }
+
+    public static void actionBar(Player to, String message) {
+        to.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(message));
     }
 
     public static void writeLocation(YamlConfiguration cfg, String path, Location loc) {

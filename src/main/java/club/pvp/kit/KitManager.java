@@ -68,7 +68,7 @@ public final class KitManager {
     public ItemStack iconItem(Kit kit) {
         ItemStack item = new ItemStack(kit.icon());
         ItemMeta meta = item.getItemMeta();
-        meta.setDisplayName("§6" + kit.display());
+        meta.setDisplayName("§f" + kit.display());
         meta.setLore(List.of("§7Click to queue!"));
         item.setItemMeta(meta);
         return item;

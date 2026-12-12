@@ -301,7 +301,7 @@ public final class TournamentManager implements MatchManager.EndListener {
     private void broadcast(String message) {
         Msg.send(Bukkit.getConsoleSender(), message);
         for (Player p : Bukkit.getOnlinePlayers()) {
-            Msg.send(p, message);
+            Msg.actionBar(p, message);
         }
     }
 }

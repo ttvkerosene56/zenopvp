@@ -197,7 +197,7 @@ public final class QueueManager {
             lore.add("§cTemporarily disabled");
         } else {
             int active = poolQueued(rankOn ? rankedQueue : soloQueue, rankOn ? "cart" : kit.name());
-            lore.add("§a● §f" + active + " active players (EU)");
+            lore.add("§a● §f" + active + " active players");
             if (rankOn) {
                 lore.add("§7Tier auto: §bLT §7under 1500, §bHT §7at 1500+");
             } else {
@@ -220,7 +220,10 @@ public final class QueueManager {
         }
         String key = rankOn ? kit.eloKey() : kit.name();
         boolean queuedByMe = mine != null && mine.stream().anyMatch(k -> k.equalsIgnoreCase(key));
-        meta.setLore(List.of(queuedByMe ? "§cClick to leave" : "§aClick to queue"));
+        List<String> lore = new ArrayList<>();
+        lore.add("§a● §f" + poolQueued(rankOn ? rankedQueue : soloQueue, key) + " active players");
+        lore.add(queuedByMe ? "§cClick to leave" : "§aClick to queue");
+        meta.setLore(lore);
         icon.setItemMeta(meta);
         return KitLayout.clean(icon);
     }
@@ -298,8 +301,8 @@ public final class QueueManager {
                     Msg.send(player, "§cThat gamemode is temporarily disabled.");
                     return;
                 }
-                player.closeInventory();
                 toggleQueue(player, auto, true);
+                refreshQueue(player, ranked);
                 return;
             }
             Kit cart = plugin.kits().get(cartHigh.getOrDefault(player.getUniqueId(), false)
@@ -316,8 +319,8 @@ public final class QueueManager {
                 Msg.send(player, "§cThat gamemode is temporarily disabled.");
                 return;
             }
-            player.closeInventory();
             toggleQueue(player, cart, ranked);
+            refreshQueue(player, ranked);
             return;
         }
         String kitName = null;
@@ -338,8 +341,14 @@ public final class QueueManager {
             Msg.send(player, "§cThat gamemode is temporarily disabled.");
             return;
         }
-        player.closeInventory();
         toggleQueue(player, kit, ranked);
+        refreshQueue(player, ranked);
+    }
+
+    private void refreshQueue(Player player, boolean ranked) {
+        if (plugin.matches().get(player.getUniqueId()) == null) {
+            openQueueMenu(player, ranked);
+        }
     }
 
     public void toggleQueue(Player player, Kit kit) {
