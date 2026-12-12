@@ -35,7 +35,6 @@ public final class ArenaManager {
     private static final int TERRAIN_ROOF_HEIGHT = 50;
     private static final int NORMAL_GROUND_DEPTH = 15;
     private static final int TERRAIN_GROUND_DEPTH = 24;
-    private static final int AUTO_GROUND_Y = 64;
     private static final int AUTO_BASE_X = 100000;
     private static final int AUTO_BASE_Z = 0;
     private static final int AUTO_SPACING = 1000;
@@ -81,10 +80,26 @@ public final class ArenaManager {
         int maxX = baseX + east;
         int minZ = baseZ - west;
         int maxZ = baseZ + east;
-        Location a = new Location(world, minX + 2.5, AUTO_GROUND_Y + 1, baseZ + 0.5, -90f, 0f);
-        Location b = new Location(world, maxX - 1.5, AUTO_GROUND_Y + 1, baseZ + 0.5, 90f, 0f);
+        int natural = world.getHighestBlockYAt(baseX + 80, baseZ + 80);
+        int centerProbe = world.getHighestBlockYAt(baseX, baseZ);
+        if (centerProbe > natural) {
+            clearLegacyAuto(world, baseX, baseZ, natural + 1, centerProbe + 10);
+        }
+        int groundY = world.getHighestBlockYAt(baseX, baseZ);
+        Location a = new Location(world, minX + 2.5, groundY + 1, baseZ + 0.5, -90f, 0f);
+        Location b = new Location(world, maxX - 1.5, groundY + 1, baseZ + 0.5, 90f, 0f);
         templates.put(name.toLowerCase(), new ArenaTemplate(name, type, world.getName(),
-                minX, AUTO_GROUND_Y, minZ, maxX, AUTO_GROUND_Y + height, maxZ, a, b));
+                minX, groundY, minZ, maxX, groundY + height, maxZ, a, b));
+    }
+
+    private void clearLegacyAuto(World world, int baseX, int baseZ, int fromY, int toY) {
+        for (int x = baseX - 40; x <= baseX + 40; x++) {
+            for (int z = baseZ - 40; z <= baseZ + 40; z++) {
+                for (int y = fromY; y <= toY; y++) {
+                    world.getBlockAt(x, y, z).setBlockData(Material.AIR.createBlockData(), false);
+                }
+            }
+        }
     }
 
     public Map<String, ArenaTemplate> templates() {
@@ -183,12 +198,13 @@ public final class ArenaManager {
         int z1 = t.minZ() - WALL_MARGIN;
         int z2 = t.maxZ() + WALL_MARGIN;
         int roofBase = roofBase(t);
-        int bedrockY = t.minY() + dy - 1 - groundDepth;
+        int worldMinY = world.getMinHeight();
+        int bedrockY = Math.max(t.minY() + dy - 1 - groundDepth, worldMinY);
         for (int x = x1; x <= x2; x++) {
             for (int z = z1; z <= z2; z++) {
                 world.getBlockAt(x + dx, bedrockY, z + dz)
                         .setBlockData(Material.BEDROCK.createBlockData(), false);
-                for (int y = t.minY() - groundDepth; y < t.minY(); y++) {
+                for (int y = Math.max(t.minY() - groundDepth, worldMinY); y < t.minY(); y++) {
                     world.getBlockAt(x + dx, y + dy, z + dz)
                             .setBlockData(groundMaterial(t, variety, x + dx, y, z + dz), false);
                 }

@@ -437,15 +437,20 @@ public final class MatchManager {
                 Player p = Bukkit.getPlayer(id);
                 if (p != null && p.isOnline()) {
                     if (winnerTeam < 0) {
-                        p.sendTitle("§e§lDRAW", "§fTeleporting to lobby...", 10, 60, 20);
+                        p.sendTitle("§e§lDRAW", "§7Returning to lobby...", 10, 60, 20);
                     } else if (winner) {
-                        p.sendTitle("§e§lVICTORY", "§fTeleporting to lobby...", 10, 60, 20);
+                        p.sendTitle("§a§lVICTORY", "§7Returning to lobby...", 10, 60, 20);
                         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
                     } else {
-                        p.sendTitle("§c§lDEFEAT", "§fTeleporting to lobby...", 10, 60, 20);
+                        p.sendTitle("§c§lDEFEAT", "§7Returning to lobby...", 10, 60, 20);
                         p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 0.8f);
                     }
-                    cleanupPlayer(match, p);
+                    final Player fp = p;
+                    Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                        if (fp.isOnline()) {
+                            cleanupPlayer(match, fp);
+                        }
+                    }, 60L);
                 }
             }
         }
@@ -492,7 +497,7 @@ public final class MatchManager {
         }
 
         ArenaInstance instance = match.instance();
-        plugin.getServer().getScheduler().runTaskLater(plugin, () -> plugin.arenas().release(instance), 60L);
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> plugin.arenas().release(instance), 100L);
     }
 
     private void cleanupPlayer(Match match, Player p) {
@@ -543,7 +548,6 @@ public final class MatchManager {
                 String aliveLine = "§aAlive: §f" + match.totalAlive();
                 obj.getScore(aliveLine).setScore(2);
                 match.setAliveLine(aliveLine);
-                obj.getScore("§7Arena: §f" + match.instance().template().name()).setScore(1);
             }
         }
     }
