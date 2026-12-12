@@ -28,7 +28,7 @@ public final class LeaveCommand implements CommandExecutor {
         }
         if (KitEditing.isEditing(player)) {
             KitEditing.restore(player);
-            plugin.lobby().giveLobbyItems(player);
+            plugin.lobby().giveLobbyItems(player, true);
             Msg.send(player, "§eKit editing cancelled.");
             return true;
         }

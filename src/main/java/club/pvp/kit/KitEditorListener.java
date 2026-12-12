@@ -245,7 +245,7 @@ public final class KitEditorListener implements Listener {
             player.closeInventory();
             KitEditing.restore(player);
             Msg.send(player, "§eKit editing cancelled.");
-            plugin.lobby().giveLobbyItems(player);
+            plugin.lobby().giveLobbyItems(player, true);
             return;
         }
         if (slot == SAVE_SLOT) {
@@ -282,7 +282,7 @@ public final class KitEditorListener implements Listener {
             pendingShield.remove(player.getUniqueId());
             KitEditing.restore(player);
             Msg.send(player, "§aYour §e" + kit.display() + "§a layout was reset to the default.");
-            plugin.lobby().giveLobbyItems(player);
+            plugin.lobby().giveLobbyItems(player, true);
             return;
         }
         if (slot >= CONTENT_SLOTS && slot < ARMOR_HELMET) {
@@ -314,7 +314,7 @@ public final class KitEditorListener implements Listener {
         player.closeInventory();
         KitEditing.restore(player);
         Msg.send(player, "§aYour §e" + kit.display() + "§a layout was saved!");
-        plugin.lobby().giveLobbyItems(player);
+        plugin.lobby().giveLobbyItems(player, true);
     }
 
     private ItemStack trimButton(Player player) {

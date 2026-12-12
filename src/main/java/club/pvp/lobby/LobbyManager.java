@@ -224,7 +224,14 @@ public final class LobbyManager {
     }
 
     public void giveLobbyItems(Player player) {
+        giveLobbyItems(player, false);
+    }
+
+    public void giveLobbyItems(Player player, boolean force) {
         if (lobbySpawn == null) {
+            return;
+        }
+        if (!force && player.hasPermission("zenopvp.admin")) {
             return;
         }
         player.getInventory().setItem(0, plugin.queues().queueItem());

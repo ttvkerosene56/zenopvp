@@ -22,7 +22,7 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> ADMIN = List.of("setlobby", "lobbypos1", "lobbypos2", "lobbybackup", "lobbyrestore",
             "pos1", "pos2", "spawn", "createtemplate", "createkit", "savekit", "kitarena", "kiticon", "templates", "kits",
-            "instances", "vip", "unvip", "tester", "untester");
+            "instances", "vip", "unvip", "tester", "untester", "items");
 
     private final ZenoPvPPlugin plugin;
 
@@ -298,7 +298,7 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                 Msg.send(sender, "§aGave §6VIP §ato §e" + name + "§a.");
                 if (target.isOnline() && target.getPlayer() != null) {
                     if (plugin.matches().get(target.getPlayer().getUniqueId()) == null) {
-                        plugin.lobby().giveLobbyItems(target.getPlayer());
+                        plugin.lobby().giveLobbyItems(target.getPlayer(), true);
                     }
                     plugin.tabTags().apply(target.getPlayer());
                 }
@@ -320,7 +320,7 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                     if (plugin.matches().get(t.getUniqueId()) == null
                             && plugin.lobby().isLobbyWorld(t.getWorld())) {
                         t.getInventory().setArmorContents(null);
-                        plugin.lobby().giveLobbyItems(t);
+                        plugin.lobby().giveLobbyItems(t, true);
                     }
                     plugin.tabTags().apply(t);
                 }
@@ -357,11 +357,19 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                     plugin.tabTags().apply(target.getPlayer());
                 }
             }
+            case "items" -> {
+                if (player == null) {
+                    Msg.send(sender, "§cIn-game only.");
+                    return;
+                }
+                plugin.lobby().giveLobbyItems(player, true);
+                Msg.send(player, "§aLobby items given.");
+            }
             default -> Msg.send(sender, "§7Admin: setlobby, lobbypos1, lobbypos2, lobbybackup, lobbyrestore, "
                     + "pos1, pos2, spawn <a|b>, createtemplate <name> <type>, createkit <name> <category> [icon], "
                     + "savekit <kit>, "
                     + "kitarena <kit> <type>, kiticon <kit>, kits, templates, instances, vip <player>, unvip <player>, "
-                    + "tester <player>, untester <player>");
+                    + "tester <player>, untester <player>, items");
         }
     }
 
