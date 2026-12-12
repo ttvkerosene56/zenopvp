@@ -79,7 +79,6 @@ public final class KitEditorListener implements Listener {
         Set<Integer> used = new HashSet<>();
         Set<String> placed = new HashSet<>();
         if (page == 1) {
-            used.add(33);
             Kit cartlt = plugin.kits().get("sub:cartlt");
             Kit cartht = plugin.kits().get("sub:cartht");
             if (cartlt != null) {
@@ -100,25 +99,15 @@ public final class KitEditorListener implements Listener {
                 }
             }
             for (String name : QueueManager.subOrder()) {
-                if (name.equalsIgnoreCase("sub:ogv")) {
-                    continue;
-                }
                 placeSelect(bySlot, used, placed, menu, plugin.kits().get(name), editLore);
             }
             for (Kit kit : plugin.kits().kits().values()) {
                 if (!kit.isSubtier()
                         || kit.name().toLowerCase(java.util.Locale.ROOT).startsWith("sub:cart")
-                        || kit.name().equalsIgnoreCase("sub:ogv")
                         || kit.display().toLowerCase(java.util.Locale.ROOT).contains("crystal")) {
                     continue;
                 }
                 placeSelect(bySlot, used, placed, menu, kit, editLore);
-            }
-            Kit ogv = plugin.kits().get("sub:ogv");
-            if (ogv != null) {
-                placed.add(displayKey(ogv));
-                bySlot.put(33, ogv);
-                menu.item(33, selectIcon(ogv, editLore));
             }
         } else {
             int topSlot = 10;
