@@ -46,7 +46,6 @@ public final class KitEditorListener implements Listener {
     private final Map<UUID, Integer> pendingShield = new HashMap<>();
     private final Map<UUID, Boolean> editorCartHigh = new HashMap<>();
     private final Map<UUID, Kit> editorKit = new HashMap<>();
-    private final Set<UUID> trimGui = new HashSet<>();
 
     public KitEditorListener(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
@@ -263,14 +262,19 @@ public final class KitEditorListener implements Listener {
         pendingShield.computeIfAbsent(player.getUniqueId(),
                 uid -> plugin.playerKits().shieldIndex(uid, kit.name()));
         editorKit.put(player.getUniqueId(), kit);
-        editor.item(TRIM_SLOT, Items.build(Material.NETHERITE_UPGRADE_SMITHING_TEMPLATE, "§d§lArmor Trims",
-                List.of("§7Click to open the §etrim menu"), null, null));
-        editor.item(SHIELD_SLOT, shieldButton(player));
+        if (plugin.vip().canUseCosmetics(player)) {
+            editor.item(TRIM_SLOT, Items.build(Material.NETHERITE_UPGRADE_SMITHING_TEMPLATE, "§d§lArmor Trims",
+                    List.of("§7Click to open the §etrim menu"), null, null));
+            editor.item(SHIELD_SLOT, shieldButton(player));
+        } else {
+            editor.item(TRIM_SLOT, lockedButton("Armor Trims"));
+            editor.item(SHIELD_SLOT, lockedButton("Shield Design"));
+        }
         editor.item(RESET_SLOT, Items.build(Material.RED_WOOL, "§c§lReset to Default",
                 List.of("§7Go back to the default kit layout"), "editor_reset", ZenoPvPPlugin.ITEM_KEY));
 
         int[] trims = pendingTrims.get(player.getUniqueId());
-        if (trims != null) {
+        if (trims != null && plugin.vip().canUseCosmetics(player)) {
             refreshTrimLore(editor.getInventory(), trims);
         }
         editor.open(player);
@@ -302,6 +306,10 @@ public final class KitEditorListener implements Listener {
         }
         if (slot == TRIM_SLOT || slot == SHIELD_SLOT) {
             event.setCancelled(true);
+            if (!plugin.vip().canUseCosmetics(player)) {
+                Msg.send(player, "§cBuy VIP to use this feature");
+                return;
+            }
             Bukkit.getScheduler().runTask(plugin, () -> {
                 if (player.isOnline() && KitEditing.isEditing(player)) {
                     openTrimGui(player, kit);
@@ -386,7 +394,6 @@ public final class KitEditorListener implements Listener {
     }
 
     private void openTrimGui(Player player, Kit kit) {
-        trimGui.add(player.getUniqueId());
         player.closeInventory();
         Menu gui = new Menu(6, TRIM_TITLE);
         int[] trims = pendingTrims.get(player.getUniqueId());
@@ -590,6 +597,11 @@ public final class KitEditorListener implements Listener {
         plugin.lobby().giveLobbyItems(player, true);
     }
 
+    private ItemStack lockedButton(String feature) {
+        return Items.build(Material.BARRIER, "§c§l\uD83D\uDD12 " + feature + " (Locked)",
+                List.of("§7Buy VIP to use this feature"), null, null);
+    }
+
     private ItemStack shieldButton(Player player) {
         int index = pendingShield.getOrDefault(player.getUniqueId(), -1);
         if (index < 0 || index >= Cosmetics.SHIELDS.size()) {
@@ -615,27 +627,22 @@ public final class KitEditorListener implements Listener {
         if (!(event.getPlayer() instanceof Player player)) {
             return;
         }
-        if (trimGui.remove(player.getUniqueId())) {
-            Bukkit.getScheduler().runTask(plugin, () -> {
-                if (player.isOnline() && KitEditing.isEditing(player)
-                        && !(player.getOpenInventory().getTopInventory().getHolder() instanceof Menu)) {
-                    KitEditing.end(player, true);
-                    pendingTrims.remove(player.getUniqueId());
-                    pendingShield.remove(player.getUniqueId());
-                    editorKit.remove(player.getUniqueId());
-                    plugin.lobby().giveLobbyItems(player, true);
-                }
-            });
+        boolean editorClosed = event.getInventory().getHolder() instanceof Menu menu
+                && (menu.isEditable() || TRIM_TITLE.equals(event.getView().getTitle()));
+        if (!editorClosed || !KitEditing.isEditing(player)) {
             return;
         }
-        if (event.getInventory().getHolder() instanceof Menu menu && menu.isEditable()
-                && KitEditing.isEditing(player)) {
-            KitEditing.end(player, true);
-            pendingTrims.remove(player.getUniqueId());
-            pendingShield.remove(player.getUniqueId());
-            editorKit.remove(player.getUniqueId());
-            plugin.lobby().giveLobbyItems(player, true);
-        }
+        // Wait a tick: switching between the editor and trim menu also fires a close.
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (player.isOnline() && KitEditing.isEditing(player)
+                    && !(player.getOpenInventory().getTopInventory().getHolder() instanceof Menu)) {
+                KitEditing.end(player, true);
+                pendingTrims.remove(player.getUniqueId());
+                pendingShield.remove(player.getUniqueId());
+                editorKit.remove(player.getUniqueId());
+                plugin.lobby().giveLobbyItems(player, true);
+            }
+        });
     }
 
     @EventHandler
@@ -643,7 +650,6 @@ public final class KitEditorListener implements Listener {
         pendingTrims.remove(event.getPlayer().getUniqueId());
         pendingShield.remove(event.getPlayer().getUniqueId());
         editorKit.remove(event.getPlayer().getUniqueId());
-        trimGui.remove(event.getPlayer().getUniqueId());
         if (KitEditing.isEditing(event.getPlayer())) {
             KitEditing.end(event.getPlayer(), false);
         }

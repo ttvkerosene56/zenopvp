@@ -45,14 +45,14 @@ public final class Cosmetics {
                     new Pattern(DyeColor.YELLOW, PatternType.CIRCLE),
                     new Pattern(DyeColor.YELLOW, PatternType.STRIPE_MIDDLE)}),
             new ShieldDesign("Creeper", DyeColor.GREEN, new Pattern[]{
-                    new Pattern(DyeColor.BLACK, PatternType.valueOf("CREEPER_CHARGE"))}),
+                    new Pattern(DyeColor.BLACK, PatternType.CREEPER)}),
             new ShieldDesign("Shadow", DyeColor.BLACK, new Pattern[]{
                     new Pattern(DyeColor.GRAY, PatternType.GRADIENT),
                     new Pattern(DyeColor.WHITE, PatternType.RHOMBUS)}),
             new ShieldDesign("Kerosene's Golden Dusk", DyeColor.YELLOW, new Pattern[]{
                     new Pattern(DyeColor.ORANGE, PatternType.GRADIENT_UP),
                     new Pattern(DyeColor.YELLOW, PatternType.CIRCLE),
-                    new Pattern(DyeColor.RED, PatternType.valueOf("HALF_BOTTOM"))}));
+                    new Pattern(DyeColor.RED, PatternType.HALF_HORIZONTAL_BOTTOM)}));
 
     public static final List<TrimPatternChoice> PATTERNS = List.of(
             new TrimPatternChoice("Bolt", TrimPattern.BOLT),

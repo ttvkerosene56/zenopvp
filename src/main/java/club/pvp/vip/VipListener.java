@@ -88,9 +88,13 @@ public final class VipListener implements Listener {
         }, 2L);
     }
 
+    public boolean canUseCosmetics(Player player) {
+        return plugin.ranks().rank(player.getUniqueId()) == Rank.VIP
+                || player.isOp() || player.hasPermission("zenopvp.admin");
+    }
+
     public void applyMatchCosmetics(Player player, Kit kit) {
-        if (plugin.ranks().rank(player.getUniqueId()) != Rank.VIP
-                && !player.isOp() && !player.hasPermission("zenopvp.admin")) {
+        if (!canUseCosmetics(player)) {
             return;
         }
         int[] trims = plugin.playerKits().trims(player.getUniqueId(), kit.name());
