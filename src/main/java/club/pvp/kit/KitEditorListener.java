@@ -331,6 +331,7 @@ public final class KitEditorListener implements Listener {
             kit.setContents(contents);
             kit.setArmor(armor);
             plugin.kits().saveAll();
+            plugin.playerKits().resetAllForKit(kit.name());
         } else {
             int trim = pendingTrim.getOrDefault(player.getUniqueId(), -1);
             int shield = pendingShield.getOrDefault(player.getUniqueId(), -1);

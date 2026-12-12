@@ -8,6 +8,7 @@ import org.bukkit.inventory.ItemStack;
 import java.io.File;
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.UUID;
 
@@ -119,6 +120,33 @@ public final class PlayerKits {
             cfg.save(new File(dir, player + ".yml"));
         } catch (IOException e) {
             plugin.getLogger().severe("Could not save kit layout for " + player + ": " + e.getMessage());
+        }
+    }
+
+    public void resetAllForKit(String kitName) {
+        String key = kitName.toLowerCase();
+        for (UUID id : new HashSet<>(layouts.keySet())) {
+            Map<String, Layout> stored = layouts.get(id);
+            if (stored != null) {
+                stored.remove(key);
+            }
+        }
+        File dir = new File(plugin.getDataFolder(), "playerkits");
+        File[] files = dir.listFiles((d, n) -> n.endsWith(".yml"));
+        if (files == null) {
+            return;
+        }
+        for (File file : files) {
+            YamlConfiguration cfg = YamlConfiguration.loadConfiguration(file);
+            if (!cfg.contains("kits." + key)) {
+                continue;
+            }
+            cfg.set("kits." + key, null);
+            try {
+                cfg.save(file);
+            } catch (IOException e) {
+                plugin.getLogger().severe("Could not reset kit layouts in " + file.getName() + ": " + e.getMessage());
+            }
         }
     }
 
