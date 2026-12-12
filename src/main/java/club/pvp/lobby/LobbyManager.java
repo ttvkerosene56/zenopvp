@@ -223,6 +223,16 @@ public final class LobbyManager {
         giveLobbyItems(player);
     }
 
+    private final java.util.Set<java.util.UUID> suppressedItems = new java.util.HashSet<>();
+
+    public void suppressLobbyItems(java.util.UUID id) {
+        suppressedItems.add(id);
+    }
+
+    public void allowLobbyItems(java.util.UUID id) {
+        suppressedItems.remove(id);
+    }
+
     public void giveLobbyItems(Player player) {
         giveLobbyItems(player, false);
     }
@@ -231,7 +241,7 @@ public final class LobbyManager {
         if (lobbySpawn == null) {
             return;
         }
-        if (!force && player.hasPermission("zenopvp.admin")) {
+        if (!force && suppressedItems.contains(player.getUniqueId())) {
             return;
         }
         player.getInventory().setItem(0, plugin.queues().queueItem());

@@ -362,6 +362,7 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                     Msg.send(sender, "§cIn-game only.");
                     return;
                 }
+                plugin.lobby().allowLobbyItems(player.getUniqueId());
                 plugin.lobby().giveLobbyItems(player, true);
                 Msg.send(player, "§aLobby items given.");
             }

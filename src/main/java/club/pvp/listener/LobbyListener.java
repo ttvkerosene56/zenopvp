@@ -51,6 +51,21 @@ public final class LobbyListener implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         event.setQuitMessage("§c[-] §7" + event.getPlayer().getName());
+        plugin.lobby().allowLobbyItems(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onClearCommand(org.bukkit.event.player.PlayerCommandPreprocessEvent event) {
+        Player player = event.getPlayer();
+        if (!player.hasPermission("zenopvp.admin")) {
+            return;
+        }
+        String cmd = event.getMessage().toLowerCase(java.util.Locale.ROOT).split(" ")[0]
+                .replaceFirst("/", "");
+        if (cmd.equals("clear") || cmd.equals("clearinventory") || cmd.endsWith(":clear")
+                || cmd.endsWith(":clearinventory")) {
+            plugin.lobby().suppressLobbyItems(player.getUniqueId());
+        }
     }
 
     @EventHandler
