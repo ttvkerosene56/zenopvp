@@ -15,6 +15,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -123,18 +124,19 @@ public final class StatsCommand implements CommandExecutor, org.bukkit.command.T
     }
 
     private ItemStack eloItem(UUID target) {
-        List<Kit> kits = new ArrayList<>();
+        Map<String, Kit> unique = new LinkedHashMap<>();
         for (Kit kit : plugin.kits().kits().values()) {
-            if (!kit.name().startsWith("sub:")) {
-                kits.add(kit);
+            if (!kit.isCustom()) {
+                unique.putIfAbsent(kit.display(), kit);
             }
         }
-        kits.sort((a, b) -> Integer.compare(plugin.elo().rating(target, b.name()),
-                plugin.elo().rating(target, a.name())));
+        List<Kit> kits = new ArrayList<>(unique.values());
+        kits.sort((a, b) -> Integer.compare(plugin.elo().rating(target, b.eloKey()),
+                plugin.elo().rating(target, a.eloKey())));
         List<String> lore = new ArrayList<>();
         lore.add("§7Ranked ELO per gamemode");
         for (Kit kit : kits) {
-            lore.add("§e" + kit.display() + "§7: §b" + plugin.elo().rating(target, kit.name()));
+            lore.add("§e" + kit.display() + "§7: §b" + plugin.elo().rating(target, kit.eloKey()));
         }
         return named(Material.NETHER_STAR, "§b§lELO", lore);
     }

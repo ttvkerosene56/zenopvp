@@ -480,7 +480,7 @@ public final class MatchManager {
                 && match.teams().get(1).size() == 1) {
             UUID winnerId = match.teams().get(winnerTeam).get(0);
             UUID loserId = match.teams().get(winnerTeam == 0 ? 1 : 0).get(0);
-            int[] result = plugin.elo().applyResult(winnerId, loserId, match.kit().name());
+            int[] result = plugin.elo().applyResult(winnerId, loserId, match.kit().eloKey());
             Player winner = Bukkit.getPlayer(winnerId);
             Player loser = Bukkit.getPlayer(loserId);
             if (winner != null) {

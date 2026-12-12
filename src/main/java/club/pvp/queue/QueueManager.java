@@ -34,6 +34,7 @@ public final class QueueManager {
     private final Map<UUID, List<String>> rankedQueue = new HashMap<>();
     private final Map<UUID, Integer> pageView = new HashMap<>();
     private final Map<UUID, Boolean> cartHigh = new HashMap<>();
+    private static final int CART_HT_ELO = 1500;
 
     public QueueManager(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
@@ -74,7 +75,8 @@ public final class QueueManager {
             Msg.send(player, "§cYou are already in a match!");
             return;
         }
-        int page = pageView.getOrDefault(player.getUniqueId(), 0);
+        int pageRaw = pageView.getOrDefault(player.getUniqueId(), 0);
+        final int page = ranked && pageRaw == 2 ? 0 : pageRaw;
         boolean rankOn = ranked;
         KitManager kits = plugin.kits();
         Menu menu = new Menu(6, ranked ? "§8Ranked Duels" : "§8Queue Duels");
@@ -169,7 +171,11 @@ public final class QueueManager {
         menu.onClick((event) -> {
             if (event.getSlot() == 49) {
                 event.setCancelled(true);
-                pageView.put(player.getUniqueId(), (page + 1) % 3);
+                int next = (page + 1) % 3;
+                if (ranked && next == 2) {
+                    next = 0;
+                }
+                pageView.put(player.getUniqueId(), next);
                 openQueueMenu(player, ranked);
                 return;
             }
@@ -191,11 +197,20 @@ public final class QueueManager {
         if (!plugin.arenas().hasTemplate(kit.arenaType())) {
             lore.add("§cTemporarily disabled");
         } else {
-            lore.add(ht ? "§7LT §8| §a§lHT" : "§a§lLT §8| §7HT");
-            lore.add("§eRight-click to switch mode");
-            lore.add("§7In queue: §e" + poolQueued(rankOn ? rankedQueue : soloQueue, kit.name()));
-            boolean queuedByMe = mine != null && mine.stream().anyMatch(k -> k.equalsIgnoreCase(kit.name()));
-            lore.add(queuedByMe ? "§cClick to leave this queue" : "§aClick to queue");
+            if (rankOn) {
+                lore.add("§7Tier is picked by your ELO:");
+                lore.add("§7under §e1500 §7→ §bLT§7, §e1500+ §7→ §bHT");
+                lore.add("§7Your ELO: §e" + plugin.elo().rating(player.getUniqueId(), "cart"));
+                lore.add("§7In queue: §e" + poolQueued(rankedQueue, "cart"));
+                boolean queuedByMe = mine != null && mine.stream().anyMatch(k -> k.equalsIgnoreCase("cart"));
+                lore.add(queuedByMe ? "§cClick to leave this queue" : "§aClick to queue");
+            } else {
+                lore.add(ht ? "§7LT §8| §a§lHT" : "§a§lLT §8| §7HT");
+                lore.add("§eRight-click to switch mode");
+                lore.add("§7In queue: §e" + poolQueued(soloQueue, kit.name()));
+                boolean queuedByMe = mine != null && mine.stream().anyMatch(k -> k.equalsIgnoreCase(kit.name()));
+                lore.add(queuedByMe ? "§cClick to leave this queue" : "§aClick to queue");
+            }
         }
         meta.setLore(lore);
         icon.setItemMeta(meta);
@@ -212,7 +227,7 @@ public final class QueueManager {
             return icon;
         }
         List<String> lore = meta.getLore() == null ? new ArrayList<>() : new ArrayList<>(meta.getLore());
-        String key = kit.name();
+        String key = rankOn ? kit.eloKey() : kit.name();
         lore.add("§7In queue: §e" + poolQueued(rankOn ? rankedQueue : soloQueue, key));
         if (rankOn) {
             lore.add("§7Your ELO: §e" + plugin.elo().rating(player.getUniqueId(), key));
@@ -280,6 +295,24 @@ public final class QueueManager {
         String displayName = item.hasItemMeta() && item.getItemMeta().hasDisplayName()
                 ? item.getItemMeta().getDisplayName().replaceAll("§.", "") : null;
         if (displayName != null && displayName.equalsIgnoreCase("cart")) {
+            if (ranked) {
+                if (event.getClick().isRightClick()) {
+                    Msg.send(player, "§7In ranked, cart tier is picked automatically: §bLT§7 under 1500 ELO, §bHT§7 at 1500+.");
+                    return;
+                }
+                Kit auto = plugin.kits().get(plugin.elo().rating(player.getUniqueId(), "cart") >= CART_HT_ELO
+                        ? "sub:cartht" : "sub:cartlt");
+                if (auto == null) {
+                    return;
+                }
+                if (!plugin.arenas().hasTemplate(auto.arenaType())) {
+                    Msg.send(player, "§cThat gamemode is temporarily disabled.");
+                    return;
+                }
+                player.closeInventory();
+                toggleQueue(player, auto, true);
+                return;
+            }
             Kit cart = plugin.kits().get(cartHigh.getOrDefault(player.getUniqueId(), false)
                     ? "sub:cartht" : "sub:cartlt");
             if (cart == null) {
@@ -329,7 +362,12 @@ public final class QueueManager {
             Msg.send(player, "§cYou are already in a match!");
             return;
         }
-        String key = kit.name();
+        if (ranked && kit.isCustom()) {
+            Msg.send(player, "§cKero's Customs are casual only — queue them in the normal queue.");
+            return;
+        }
+        boolean cart = ranked && kit.name().toLowerCase(Locale.ROOT).startsWith("sub:cart");
+        String key = cart ? "cart" : kit.name();
         String label = kit.display() + (ranked ? " §7(Ranked)" : "");
         Map<UUID, List<String>> pool = ranked ? rankedQueue : soloQueue;
         List<String> mine = pool.computeIfAbsent(player.getUniqueId(), k -> new ArrayList<>());

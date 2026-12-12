@@ -51,6 +51,10 @@ public final class Kit {
         return category == KitCategory.CUSTOMS || name.startsWith("kero:");
     }
 
+    public String eloKey() {
+        return name.toLowerCase(Locale.ROOT).startsWith("sub:cart") ? "cart" : name;
+    }
+
     public String name() {
         return name;
     }
