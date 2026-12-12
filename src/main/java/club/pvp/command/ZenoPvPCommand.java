@@ -114,6 +114,9 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                     }
                 } else if (result == -3) {
                     Msg.send(sender, "§cA lobby save or restore is already in progress.");
+                } else if (result == -8) {
+                    Msg.send(sender, "§cThe snapshot file is invalid (missing world header)."
+                            + " Run §e/zpvp lobbybackup§c again.");
                 } else if (result == -4) {
                     Msg.send(sender, "§aRestoring lobby snapshot...");
                 } else {

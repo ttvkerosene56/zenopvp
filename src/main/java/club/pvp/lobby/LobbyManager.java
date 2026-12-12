@@ -116,6 +116,8 @@ public final class LobbyManager {
         BufferedWriter writer;
         try {
             writer = Files.newBufferedWriter(tmp.toPath(), StandardCharsets.UTF_8);
+            writer.write("world " + world.getName());
+            writer.newLine();
         } catch (IOException e) {
             plugin.getLogger().severe("Could not save lobby snapshot: " + e.getMessage());
             return -1;
@@ -201,7 +203,15 @@ public final class LobbyManager {
                 closeQuietly(reader);
                 return restoreLegacy(file, reporter);
             }
-            String name = first.substring("world".length()).trim();
+            if (!first.startsWith("world ")) {
+                closeQuietly(reader);
+                lastSnapshotWorld = "";
+                plugin.getLogger().warning("[zpvp] " + BACKUP_FILE
+                        + " is missing its world header and is not a valid snapshot."
+                        + " Run /zpvp lobbybackup again.");
+                return -8;
+            }
+            String name = first.substring("world ".length()).trim();
             World world = resolveWorld(name);
             if (world == null) {
                 closeQuietly(reader);
