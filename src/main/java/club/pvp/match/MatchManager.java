@@ -8,8 +8,12 @@ import club.pvp.util.Msg;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scoreboard.Criteria;
@@ -20,6 +24,7 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -170,6 +175,39 @@ public final class MatchManager {
     private void applyKitEffect(Match match, Player p) {
         if (match.kit().speed()) {
             p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 60, 1, true, false, true));
+        }
+        applyKitBuffs(p);
+    }
+
+    private void applyKitBuffs(Player p) {
+        PlayerInventory inv = p.getInventory();
+        for (ItemStack item : inv.getContents()) {
+            if (item == null || item.getType() != Material.SPLASH_POTION
+                    || !(item.getItemMeta() instanceof PotionMeta meta)) {
+                continue;
+            }
+            HashSet<PotionEffectType> covered = new HashSet<>();
+            for (PotionEffect effect : meta.getCustomEffects()) {
+                covered.add(effect.getType());
+                if (!effect.getType().isInstant()) {
+                    p.addPotionEffect(new PotionEffect(effect.getType(), effect.getDuration(),
+                            effect.getAmplifier(), effect.isAmbient(), true, true));
+                }
+            }
+            if (meta.getBasePotionType() == null) {
+                continue;
+            }
+            for (PotionEffect effect : meta.getBasePotionType().getPotionEffects()) {
+                if (covered.contains(effect.getType()) || effect.getType().isInstant()) {
+                    continue;
+                }
+                p.addPotionEffect(new PotionEffect(effect.getType(), effect.getDuration(),
+                        effect.getAmplifier(), true, true, true));
+            }
+        }
+        if (inv.contains(Material.GOLDEN_APPLE)) {
+            p.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 2400, 0, true, true, true));
+            p.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 100, 1, true, true, true));
         }
     }
 
