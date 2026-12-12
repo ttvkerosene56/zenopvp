@@ -188,8 +188,7 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                 }
                 plugin.kits().create(kitName, icon, ArenaType.NORMAL, category);
                 Msg.send(sender, "§aKit §e" + kitName + "§a created in §e" + category.display()
-                        + "§a. Arena: §e" + plugin.kits().get(kitName).arenaType().display()
-                        + "§a (change with /zpvp kitarena). Gear up and run /zpvp savekit " + kitName + " to set its contents.");
+                        + "§a. Gear up and run /zpvp savekit " + kitName + " to set its contents.");
             }
             case "savekit" -> {
                 if (player == null) {
@@ -273,7 +272,6 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                 Msg.send(sender, "§7Kits:");
                 plugin.kits().kits().values().forEach(k ->
                         Msg.send(sender, "§8 - §e" + k.name() + " §7(category: " + k.category().display()
-                                + ", arena: " + k.arenaType().display()
                                 + ", icon: " + k.icon().name() + ")"));
             }
             case "templates" -> {

@@ -166,7 +166,7 @@ public final class KitEditorListener implements Listener {
     private ItemStack selectIcon(Kit kit, String editLore) {
         ItemStack icon = plugin.kits().iconItem(kit);
         ItemMeta meta = icon.getItemMeta();
-        meta.setLore(List.of("§7Arena: §e" + kit.arenaType().display(), editLore));
+        meta.setLore(List.of(editLore));
         icon.setItemMeta(meta);
         return icon;
     }
@@ -200,7 +200,7 @@ public final class KitEditorListener implements Listener {
         KitEditing.begin(player, kit.name());
         giveCatalog(player);
 
-        Menu editor = new Menu(6, "§8Kit Editor §7(" + kit.name() + " §7- §e" + kit.arenaType().display() + "§7)", true);
+        Menu editor = new Menu(6, "§8Kit Editor §7(" + kit.name() + "§7)", true);
         ItemStack[] contents = plugin.playerKits().contents(player.getUniqueId(), kit);
         for (int i = 0; i < CONTENT_SLOTS; i++) {
             if (contents[i] != null) {
