@@ -4,7 +4,8 @@ import java.util.Locale;
 
 public enum Rank {
     NONE("None"),
-    VIP("VIP");
+    VIP("VIP"),
+    TESTER("TESTER");
 
     private final String display;
 
@@ -27,6 +28,8 @@ public enum Rank {
         switch (s.trim().toLowerCase(Locale.ROOT)) {
             case "vip":
                 return VIP;
+            case "tester":
+                return TESTER;
             case "none", "remove", "unvip":
                 return NONE;
             default:

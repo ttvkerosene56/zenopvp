@@ -12,6 +12,7 @@ public final class TabListTags implements Listener {
 
     private static final String HEADER = "§c§lZENOPVP\n§fOfficial ZenoTiers PvP Server!";
     private static final String DASH_LINE = "§c&m----------------------------------------";
+    private static final String OWNER_NAME = "kerosene56";
 
     private final ZenoPvPPlugin plugin;
 
@@ -36,10 +37,16 @@ public final class TabListTags implements Listener {
 
     public void applyListName(Player player) {
         String name = player.getName();
-        if (player.isOp() || player.hasPermission("zenopvp.admin")) {
+        if (name.equalsIgnoreCase(OWNER_NAME)) {
+            player.setPlayerListName("§6§l[OWNER] §6" + name);
+        } else if (player.isOp() || player.hasPermission("zenopvp.admin")) {
             player.setPlayerListName("§5§lADMIN §5" + name);
+        } else if (player.hasPermission("zenopvp.moderator")) {
+            player.setPlayerListName("§b[MODERATOR] §b" + name);
         } else if (plugin.ranks().rank(player.getUniqueId()) == Rank.VIP) {
             player.setPlayerListName("§bVIP §b" + name);
+        } else if (plugin.ranks().rank(player.getUniqueId()) == Rank.TESTER) {
+            player.setPlayerListName("§c[TESTER] §f" + name);
         } else {
             player.setPlayerListName("§f" + name);
         }

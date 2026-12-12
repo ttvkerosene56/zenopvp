@@ -22,7 +22,7 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> ADMIN = List.of("setlobby", "lobbypos1", "lobbypos2", "lobbybackup", "lobbyrestore",
             "pos1", "pos2", "spawn", "createtemplate", "createkit", "kitarena", "kiticon", "templates", "kits",
-            "instances", "vip", "unvip");
+            "instances", "vip", "unvip", "tester", "untester");
 
     private final ZenoPvPPlugin plugin;
 
@@ -297,9 +297,42 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                     plugin.tabTags().apply(t);
                 }
             }
+            case "tester" -> {
+                if (args.length < 2) {
+                    Msg.send(sender, "§cUsage: /zpvp tester <player>");
+                    return;
+                }
+                OfflinePlayer target = Bukkit.getPlayerExact(args[1]);
+                if (target == null) {
+                    target = Bukkit.getOfflinePlayer(args[1]);
+                }
+                plugin.ranks().setRank(target.getUniqueId(), Rank.TESTER);
+                String name = target.getName() != null ? target.getName() : args[1];
+                Msg.send(sender, "§aGave §c[TESTER] §ato §e" + name + "§a.");
+                if (target.getPlayer() != null) {
+                    plugin.tabTags().apply(target.getPlayer());
+                }
+            }
+            case "untester" -> {
+                if (args.length < 2) {
+                    Msg.send(sender, "§cUsage: /zpvp untester <player>");
+                    return;
+                }
+                OfflinePlayer target = Bukkit.getPlayerExact(args[1]);
+                if (target == null) {
+                    target = Bukkit.getOfflinePlayer(args[1]);
+                }
+                plugin.ranks().setRank(target.getUniqueId(), Rank.NONE);
+                String name = target.getName() != null ? target.getName() : args[1];
+                Msg.send(sender, "§aRemoved §c[TESTER] §afrom §e" + name + "§a.");
+                if (target.getPlayer() != null) {
+                    plugin.tabTags().apply(target.getPlayer());
+                }
+            }
             default -> Msg.send(sender, "§7Admin: setlobby, lobbypos1, lobbypos2, lobbybackup, lobbyrestore, "
                     + "pos1, pos2, spawn <a|b>, createtemplate <name> <type>, createkit <name> <category> [icon], "
-                    + "kitarena <kit> <type>, kiticon <kit>, kits, templates, instances, vip <player>, unvip <player>");
+                    + "kitarena <kit> <type>, kiticon <kit>, kits, templates, instances, vip <player>, unvip <player>, "
+                    + "tester <player>, untester <player>");
         }
     }
 
@@ -314,7 +347,8 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
         if (args.length == 2 && args[0].equalsIgnoreCase("spawn")) {
             return List.of("a", "b");
         }
-        if (args.length == 2 && (args[0].equalsIgnoreCase("vip") || args[0].equalsIgnoreCase("unvip"))) {
+        if (args.length == 2 && (args[0].equalsIgnoreCase("vip") || args[0].equalsIgnoreCase("unvip")
+                || args[0].equalsIgnoreCase("tester") || args[0].equalsIgnoreCase("untester"))) {
             return Bukkit.getOnlinePlayers().stream().map(Player::getName)
                     .filter(n -> n.toLowerCase(Locale.ROOT).startsWith(args[1].toLowerCase(Locale.ROOT)))
                     .toList();
