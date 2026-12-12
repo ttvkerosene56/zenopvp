@@ -9,5 +9,3 @@ settings:
   elo-default-rating: 1000
   elo-k-factor: 32
   elo-min-rating: 100
-  # How many recent matches are kept per player in /stats.
-  match-history-limit: 10

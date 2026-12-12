@@ -38,7 +38,4 @@ public final class Settings {
         return get("settings.elo-min-rating", 100);
     }
 
-    public int matchHistoryLimit() {
-        return Math.max(1, get("settings.match-history-limit", 10));
-    }
 }

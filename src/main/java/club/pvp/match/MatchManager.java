@@ -390,20 +390,6 @@ public final class MatchManager {
         return String.join(", ", names);
     }
 
-    private String opposingNames(Match match, int team) {
-        List<String> names = new ArrayList<>();
-        for (int t = 0; t < match.teams().size(); t++) {
-            if (t == team) {
-                continue;
-            }
-            for (UUID id : match.teams().get(t)) {
-                Player p = Bukkit.getPlayer(id);
-                names.add(p != null ? p.getName() : "?");
-            }
-        }
-        return String.join(", ", names);
-    }
-
     public void onQuit(Player player) {
         Match match = byPlayer.remove(player.getUniqueId());
         if (match == null || match.isEnded()) {
@@ -429,12 +415,7 @@ public final class MatchManager {
 
         for (int t = 0; t < match.teams().size(); t++) {
             boolean winner = t == winnerTeam;
-            String result = winnerTeam < 0 ? "D" : (winner ? "W" : "L");
-            String opponents = opposingNames(match, t);
-            String score = match.teams().size() == 2 && match.firstTo() > 1
-                    ? match.roundWins(0) + "-" + match.roundWins(1) : "";
             for (UUID id : match.teams().get(t)) {
-                plugin.stats().addHistory(id, match.kit().display(), result, opponents, score);
                 if (winner) {
                     plugin.stats().addWin(id);
                 } else {
