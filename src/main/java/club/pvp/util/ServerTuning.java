@@ -4,14 +4,19 @@ import club.pvp.ZenoPvPPlugin;
 import org.bukkit.Bukkit;
 import org.bukkit.GameRule;
 import org.bukkit.World;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.world.WorldLoadEvent;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Properties;
 
 public final class ServerTuning implements Listener {
 
@@ -22,10 +27,81 @@ public final class ServerTuning implements Listener {
     }
 
     public void apply() {
+        removeDefaultDimensions();
         for (World world : Bukkit.getWorlds()) {
             apply(world);
         }
         enableAttributeSwapping();
+    }
+
+    public void removeDefaultDimensions() {
+        if (Bukkit.getWorlds().isEmpty()) {
+            return;
+        }
+        World main = Bukkit.getWorlds().get(0);
+        for (String suffix : new String[]{"_nether", "_end"}) {
+            String name = main.getName() + suffix;
+            World world = Bukkit.getWorld(name);
+            if (world == null) {
+                continue;
+            }
+            for (Player p : world.getPlayers()) {
+                p.teleport(main.getSpawnLocation());
+                p.sendMessage("§cThis dimension is disabled on ZenoPvP.");
+            }
+            File folder = world.getWorldFolder();
+            if (Bukkit.unloadWorld(world, false)) {
+                deleteQuietly(folder);
+                plugin.getLogger().info("Unloaded and removed default dimension '" + name + "'.");
+            } else {
+                plugin.getLogger().warning("Could not unload default dimension '" + name + "'.");
+            }
+        }
+        disableDimensionGeneration();
+    }
+
+    private void disableDimensionGeneration() {
+        File file = new File(Bukkit.getWorldContainer(), "server.properties");
+        if (!file.exists()) {
+            return;
+        }
+        try {
+            Properties props = new Properties();
+            try (FileInputStream in = new FileInputStream(file)) {
+                props.load(in);
+            }
+            boolean changed = false;
+            if (!"false".equals(props.getProperty("allow-nether"))) {
+                props.setProperty("allow-nether", "false");
+                changed = true;
+            }
+            if (!"false".equals(props.getProperty("allow-end"))) {
+                props.setProperty("allow-end", "false");
+                changed = true;
+            }
+            if (changed) {
+                try (FileOutputStream out = new FileOutputStream(file)) {
+                    props.store(out, "Modified by ZenoPvP");
+                }
+                plugin.getLogger().info(
+                        "Set allow-nether/allow-end=false in server.properties (takes effect on next restart).");
+            }
+        } catch (IOException e) {
+            plugin.getLogger().warning("Could not update server.properties: " + e.getMessage());
+        }
+    }
+
+    private void deleteQuietly(File file) {
+        if (file == null || !file.exists()) {
+            return;
+        }
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                deleteQuietly(child);
+            }
+        }
+        file.delete();
     }
 
     @EventHandler
