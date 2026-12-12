@@ -143,6 +143,7 @@ public final class KitEditorListener implements Listener {
                 openEditor(player, selected);
             }
         });
+        menu.fill(Items.build(FILLER, " ", null, null, null));
         menu.open(player);
     }
 

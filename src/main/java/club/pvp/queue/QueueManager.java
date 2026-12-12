@@ -196,6 +196,7 @@ public final class QueueManager {
             }
             handleQueueClick(player, event, ranked);
         });
+        menu.fill(Items.build(Material.GRAY_STAINED_GLASS_PANE, " ", null, null, null));
         menu.open(player);
     }
 
