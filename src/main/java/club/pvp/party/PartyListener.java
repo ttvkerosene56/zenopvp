@@ -38,32 +38,13 @@ public final class PartyListener {
     public void openMenu(Player player) {
         Party party = plugin.parties().partyOf(player.getUniqueId());
         if (party == null) {
-            openCreateMenu(player);
-        } else {
-            openDecisionMenu(player, party);
-        }
-    }
-
-    private void openCreateMenu(Player player) {
-        Menu menu = new Menu(3, "§8Parties");
-        menu.item(13, Items.build(Material.GOAT_HORN, "§6§lCreate a Party",
-                List.of("§7Click to create your own party",
-                        "§7Then invite players with §e/party invite <player>"), null, null));
-        menu.onClick((event) -> {
-            ItemStack item = event.getCurrentItem();
-            if (item == null || item.getType() != Material.GOAT_HORN) {
+            if (!plugin.parties().create(player)) {
                 return;
             }
-            player.closeInventory();
-            if (plugin.parties().create(player)) {
-                Msg.send(player, "§aParty created! Invite players with §e/party invite <player>§a.");
-                plugin.lobby().refreshPartyItem(player);
-                openMenu(player);
-            } else {
-                Msg.send(player, "§cYou already have a party.");
-            }
-        });
-        menu.open(player);
+            Msg.send(player, "§aParty created! Invite players with §e/party invite <player>§a.");
+            party = plugin.parties().partyOf(player.getUniqueId());
+        }
+        openDecisionMenu(player, party);
     }
 
     private void openDecisionMenu(Player player, Party party) {
