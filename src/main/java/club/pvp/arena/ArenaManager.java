@@ -274,13 +274,13 @@ public final class ArenaManager {
                     }
                     if (schem.materialAt(px - minX, surface + 1, pz - minZ) == Material.AIR
                             && schem.materialAt(px - minX, surface + 2, pz - minZ) == Material.AIR) {
-                        return new int[]{px, surface};
+                        return new int[]{px, surface, pz};
                     }
                 }
             }
         }
         int fallback = Math.max(0, schem.surfaceY(wantX - minX, wantZ - minZ));
-        return new int[]{wantX, fallback};
+        return new int[]{wantX, fallback, wantZ};
     }
 
     private boolean spawnable(Schematic schem, int x, int z, int floor) {
