@@ -152,6 +152,9 @@ public final class MatchManager {
             p.setHealth(p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue());
             p.setFoodLevel(20);
             p.setSaturation(20);
+            p.setExp(0);
+            p.setLevel(0);
+            p.setTotalExperience(0);
             p.setFireTicks(0);
             for (PotionEffect effect : p.getActivePotionEffects()) {
                 p.removePotionEffect(effect.getType());
@@ -349,6 +352,9 @@ public final class MatchManager {
         p.setHealth(p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue());
         p.setFoodLevel(20);
         p.setSaturation(20);
+        p.setExp(0);
+        p.setLevel(0);
+        p.setTotalExperience(0);
         p.setFireTicks(0);
         for (PotionEffect effect : p.getActivePotionEffects()) {
             p.removePotionEffect(effect.getType());
@@ -509,6 +515,9 @@ public final class MatchManager {
         p.setGameMode(GameMode.SURVIVAL);
         p.setWalkSpeed(0.2f);
         p.setFireTicks(0);
+        p.setExp(0);
+        p.setLevel(0);
+        p.setTotalExperience(0);
         p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
         Location back = match.returnTo().get(p.getUniqueId());
         if (back != null) {
