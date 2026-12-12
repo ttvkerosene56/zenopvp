@@ -12,10 +12,17 @@ public final class ArenaTemplate {
     private final int x1, y1, z1, x2, y2, z2;
     private final Location spawnA;
     private final Location spawnB;
+    private final Schematic schematic;
 
     public ArenaTemplate(String name, ArenaType type, String worldName,
                          int x1, int y1, int z1, int x2, int y2, int z2,
                          Location spawnA, Location spawnB) {
+        this(name, type, worldName, x1, y1, z1, x2, y2, z2, spawnA, spawnB, null);
+    }
+
+    public ArenaTemplate(String name, ArenaType type, String worldName,
+                         int x1, int y1, int z1, int x2, int y2, int z2,
+                         Location spawnA, Location spawnB, Schematic schematic) {
         this.name = name;
         this.type = type;
         this.worldName = worldName;
@@ -27,6 +34,7 @@ public final class ArenaTemplate {
         this.z2 = Math.max(z1, z2);
         this.spawnA = spawnA;
         this.spawnB = spawnB;
+        this.schematic = schematic;
     }
 
     public String name() { return name; }
@@ -46,6 +54,8 @@ public final class ArenaTemplate {
 
     public Location spawnA() { return spawnA.clone(); }
     public Location spawnB() { return spawnB.clone(); }
+
+    public Schematic schematic() { return schematic; }
 
     public int sizeX() { return x2 - x1 + 1; }
     public int sizeY() { return y2 - y1 + 1; }

@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -68,6 +69,107 @@ public final class ArenaManager {
         registerAuto(world, "Auto Normal", ArenaType.NORMAL, 0);
         registerAuto(world, "Auto Terrain", ArenaType.TERRAIN, 1);
         plugin.getLogger().info("Built-in arena maps registered (normal + terrain) — no setup needed.");
+        ensureSchematicTemplates(world);
+    }
+
+    private void ensureSchematicTemplates(World world) {
+        for (String resource : List.of("pvparena.schem", "crystalarena.schem")) {
+            File target = new File(new File(plugin.getDataFolder(), "schematics"), resource);
+            if (!target.exists()) {
+                try {
+                    plugin.saveResource("schematics/" + resource, false);
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+        }
+        File dir = new File(plugin.getDataFolder(), "schematics");
+        File[] files = dir.listFiles((d, n) -> n.toLowerCase(Locale.ROOT).endsWith(".schem"));
+        if (files == null || files.length == 0) {
+            return;
+        }
+        File cfgFile = new File(dir, "schematics.yml");
+        if (!cfgFile.exists()) {
+            YamlConfiguration defaults = new YamlConfiguration();
+            defaults.set("pvparena", "normal");
+            defaults.set("crystalarena", "terrain");
+            try {
+                defaults.save(cfgFile);
+            } catch (IOException e) {
+                plugin.getLogger().severe("Could not write schematics.yml: " + e.getMessage());
+            }
+        }
+        YamlConfiguration cfg = YamlConfiguration.loadConfiguration(cfgFile);
+        int index = 2;
+        for (File file : files) {
+            String name = file.getName().substring(0, file.getName().length() - 6);
+            if (templates.containsKey(name.toLowerCase(Locale.ROOT))) {
+                continue;
+            }
+            ArenaType type = ArenaType.parse(cfg.getString(name, "normal"));
+            if (type == null) {
+                type = ArenaType.NORMAL;
+            }
+            Schematic schem;
+            try {
+                schem = Schematic.load(file);
+            } catch (Exception e) {
+                plugin.getLogger().severe("Could not load schematic " + file.getName() + ": " + e.getMessage());
+                continue;
+            }
+            registerSchematic(world, name, type, index++, schem);
+        }
+    }
+
+    private void registerSchematic(World world, String name, ArenaType type, int index, Schematic schem) {
+        int baseX = AUTO_BASE_X + index * AUTO_SPACING;
+        int baseZ = AUTO_BASE_Z + index * AUTO_SPACING;
+        int sizeX = schem.width();
+        int sizeZ = schem.length();
+        if (sizeX > MAX_AXIS || sizeZ > MAX_AXIS || schem.height() > MAX_HEIGHT) {
+            plugin.getLogger().severe("Schematic " + name + " is too large ("
+                    + sizeX + "x" + schem.height() + "x" + sizeZ + ").");
+            return;
+        }
+        int natural = world.getHighestBlockYAt(baseX + 80, baseZ + 80);
+        int centerProbe = world.getHighestBlockYAt(baseX, baseZ);
+        if (centerProbe > natural) {
+            clearLegacyAuto(world, baseX, baseZ, natural + 1, centerProbe + 10);
+        }
+        int minX = baseX - sizeX / 2;
+        int maxX = minX + sizeX - 1;
+        int minZ = baseZ - sizeZ / 2;
+        int maxZ = minZ + sizeZ - 1;
+        int groundY = world.getHighestBlockYAt(baseX, baseZ);
+        int floor = schem.floorLevel();
+        int cz = (minZ + maxZ) / 2;
+        int ax = -1;
+        int bx = -1;
+        for (int x = minX + 1; x <= maxX - 1; x++) {
+            if (schem.surfaceY(x - minX, cz - minZ) == floor) {
+                ax = x;
+                break;
+            }
+        }
+        for (int x = maxX - 1; x >= minX + 1; x--) {
+            if (schem.surfaceY(x - minX, cz - minZ) == floor) {
+                bx = x;
+                break;
+            }
+        }
+        if (ax < 0) {
+            ax = minX + sizeX / 4;
+        }
+        if (bx < 0) {
+            bx = maxX - sizeX / 4;
+        }
+        int ay = groundY + Math.max(0, schem.surfaceY(ax - minX, cz - minZ)) + 1;
+        int by = groundY + Math.max(0, schem.surfaceY(bx - minX, cz - minZ)) + 1;
+        Location a = new Location(world, ax + 0.5, ay, cz + 0.5, -90f, 0f);
+        Location b = new Location(world, bx + 0.5, by, cz + 0.5, 90f, 0f);
+        templates.put(name.toLowerCase(Locale.ROOT), new ArenaTemplate(name, type, world.getName(),
+                minX, groundY, minZ, maxX, groundY + schem.height() - 1, maxZ, a, b, schem));
+        plugin.getLogger().info("Registered schematic arena '" + name + "' (" + type.display()
+                + ", " + sizeX + "x" + schem.height() + "x" + sizeZ + ").");
     }
 
     private void registerAuto(World world, String name, ArenaType type, int index) {
@@ -191,6 +293,19 @@ public final class ArenaManager {
     }
 
     private void buildShell(World world, ArenaTemplate t, int dx, int dy, int dz) {
+        if (t.schematic() != null) {
+            Schematic schem = t.schematic();
+            for (int x = t.minX(); x <= t.maxX(); x++) {
+                for (int z = t.minZ(); z <= t.maxZ(); z++) {
+                    for (int y = 0; y < schem.height(); y++) {
+                        Material m = schem.materialAt(x - t.minX(), y, z - t.minZ());
+                        world.getBlockAt(x + dx, t.minY() + dy + y, z + dz)
+                                .setBlockData(m.createBlockData(), false);
+                    }
+                }
+            }
+            return;
+        }
         boolean terrain = t.type() == ArenaType.TERRAIN;
         int groundDepth = terrain ? TERRAIN_GROUND_DEPTH : NORMAL_GROUND_DEPTH;
         int variety = ThreadLocalRandom.current().nextInt(2);
@@ -287,6 +402,9 @@ public final class ArenaManager {
     }
 
     private int roofBase(ArenaTemplate t) {
+        if (t.schematic() != null) {
+            return t.maxY() + 2;
+        }
         if (t.type() == ArenaType.TERRAIN) {
             return t.minY() + TERRAIN_ROOF_HEIGHT;
         }
@@ -294,11 +412,17 @@ public final class ArenaManager {
     }
 
     private int shellTop(ArenaTemplate t) {
+        if (t.schematic() != null) {
+            return t.maxY() + ROOF_THICKNESS + 2;
+        }
         int wallMax = t.type() == ArenaType.TERRAIN ? TERRAIN_WALL_MAX : NORMAL_WALL_MAX;
         return Math.max(t.minY() + wallMax, roofBase(t) + ROOF_THICKNESS + 2);
     }
 
     private int bedrockY(ArenaTemplate t) {
+        if (t.schematic() != null) {
+            return t.minY();
+        }
         return t.minY() - 1 - (t.type() == ArenaType.TERRAIN
                 ? TERRAIN_GROUND_DEPTH : NORMAL_GROUND_DEPTH);
     }
@@ -364,7 +488,7 @@ public final class ArenaManager {
     public boolean isProtected(World world, int x, int y, int z) {
         for (ArenaInstance instance : active) {
             ArenaTemplate t = instance.template();
-            if (!world.equals(t.world())) {
+            if (!world.equals(t.world()) || t.schematic() != null) {
                 continue;
             }
             int bx = x - instance.dx();
@@ -508,7 +632,7 @@ public final class ArenaManager {
         YamlConfiguration cfg = new YamlConfiguration();
         for (ArenaTemplate t : templates.values()) {
             String key = t.name().toLowerCase();
-            if (key.startsWith("auto_")) {
+            if (key.startsWith("auto_") || t.schematic() != null) {
                 continue;
             }
             cfg.set("templates." + key + ".name", t.name());
