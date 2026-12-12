@@ -1,6 +1,7 @@
 package club.pvp;
 
 import club.pvp.arena.ArenaManager;
+import club.pvp.command.DiscordCommand;
 import club.pvp.command.DuelCommand;
 import club.pvp.command.EloCommand;
 import club.pvp.command.LeaveCommand;
@@ -9,6 +10,7 @@ import club.pvp.command.StatsCommand;
 import club.pvp.duel.DuelManager;
 import club.pvp.kit.KitEditorListener;
 import club.pvp.kit.KitManager;
+import club.pvp.listener.AdvancementListener;
 import club.pvp.listener.ArenaProtectionListener;
 import club.pvp.listener.ChatListener;
 import club.pvp.listener.LobbyListener;
@@ -120,6 +122,9 @@ public final class ZenoPvPPlugin extends JavaPlugin {
         getCommand("duel").setExecutor(duelCommand);
         getCommand("duelaccept").setExecutor(duelCommand);
         getCommand("dueldeny").setExecutor(duelCommand);
+
+        getCommand("discord").setExecutor(new DiscordCommand());
+        getServer().getPluginManager().registerEvents(new AdvancementListener(), this);
 
         getLogger().info("Enabled with " + arenaManager.templates().size() + " arena template(s) and "
                 + kitManager.kits().size() + " kit(s).");

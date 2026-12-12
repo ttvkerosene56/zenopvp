@@ -95,6 +95,10 @@ public final class Kit {
         return offhand;
     }
 
+    public Material offhandType() {
+        return offhand == null ? null : offhand.getType();
+    }
+
     public void setOffhand(ItemStack offhand) {
         this.offhand = offhand;
     }

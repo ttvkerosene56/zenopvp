@@ -32,3 +32,6 @@ commands:
   dueldeny:
     description: Deny a duel request
     usage: /dueldeny <ign>
+  discord:
+    description: Join our Discord
+    usage: /discord

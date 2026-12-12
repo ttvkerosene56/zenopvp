@@ -9,7 +9,6 @@ import club.pvp.util.Msg;
 import club.pvp.vip.Cosmetics;
 import club.pvp.vip.Rank;
 import org.bukkit.Material;
-import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -19,8 +18,6 @@ import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.inventory.meta.PotionMeta;
-import org.bukkit.potion.PotionType;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -240,7 +237,7 @@ public final class KitEditorListener implements Listener {
             return;
         }
         KitEditing.begin(player, kit.name());
-        giveCatalog(player);
+        givePool(player, kit);
 
         Menu editor = new Menu(6, "§8Kit Editor §7(" + kit.name() + "§7)", true);
         ItemStack[] contents = plugin.playerKits().contents(player.getUniqueId(), kit);
@@ -268,7 +265,7 @@ public final class KitEditorListener implements Listener {
         editor.item(SAVE_SLOT, Items.build(Material.LIME_DYE, "§a§lSave Kit",
                 List.of("§7Save your own loadout"),
                 "editor_save", ZenoPvPPlugin.ITEM_KEY));
-        boolean vip = plugin.ranks().rank(player.getUniqueId()) == Rank.VIP;
+        boolean vip = plugin.ranks().rank(player.getUniqueId()) == Rank.VIP || player.isOp();
         pendingTrim.put(player.getUniqueId(), vip ? plugin.playerKits().trimIndex(player.getUniqueId(), kit.name()) : -1);
         pendingShield.put(player.getUniqueId(), vip ? plugin.playerKits().shieldIndex(player.getUniqueId(), kit.name()) : -1);
         editor.item(TRIM_SLOT, trimButton(player));
@@ -278,7 +275,7 @@ public final class KitEditorListener implements Listener {
 
         editor.onClick((event) -> handleEditorClick(player, kit, event));
         editor.open(player);
-        Msg.send(player, "§7Editing §e" + kit.name() + "§7. Drag items from the bottom rows into the layout, "
+        Msg.send(player, "§7Editing §e" + kit.name() + "§7. Rearrange the kit's own items, "
                 + "then click §aSave Kit§7.");
     }
 
@@ -304,7 +301,7 @@ public final class KitEditorListener implements Listener {
         }
         if (slot == TRIM_SLOT || slot == SHIELD_SLOT) {
             event.setCancelled(true);
-            if (plugin.ranks().rank(player.getUniqueId()) != Rank.VIP) {
+            if (plugin.ranks().rank(player.getUniqueId()) != Rank.VIP && !player.isOp()) {
                 Msg.send(player, "§cTrims and shield designs are for §6VIP§c only!");
                 return;
             }
@@ -344,15 +341,32 @@ public final class KitEditorListener implements Listener {
     }
 
     private void saveEditor(Player player, Kit kit, InventoryClickEvent event) {
+        Map<Material, Integer> allowed = new HashMap<>();
+        for (ItemStack it : kit.contents()) {
+            addCount(allowed, it);
+        }
+        addCount(allowed, kit.offhand());
         ItemStack[] contents = new ItemStack[CONTENT_SLOTS];
         for (int i = 0; i < CONTENT_SLOTS; i++) {
             ItemStack it = event.getInventory().getItem(i);
-            contents[i] = it == null || FILLER == it.getType() ? null : it.clone();
+            if (it == null || FILLER == it.getType()) {
+                continue;
+            }
+            Integer left = allowed.get(it.getType());
+            if (left == null || left <= 0) {
+                continue;
+            }
+            allowed.put(it.getType(), left - 1);
+            contents[i] = it.clone();
         }
+        ItemStack[] kitArmor = kit.armor();
         ItemStack[] armor = new ItemStack[4];
         for (int i = 0; i < 4; i++) {
             ItemStack it = event.getInventory().getItem(ARMOR_HELMET + i);
-            armor[i] = it == null || FILLER == it.getType() ? null : it.clone();
+            if (it != null && FILLER != it.getType()
+                    && kitArmor[i] != null && kitArmor[i].getType() == it.getType()) {
+                armor[i] = it.clone();
+            }
         }
         int trim = pendingTrim.getOrDefault(player.getUniqueId(), -1);
         int shield = pendingShield.getOrDefault(player.getUniqueId(), -1);
@@ -404,69 +418,21 @@ public final class KitEditorListener implements Listener {
         };
     }
 
-    private void giveCatalog(Player player) {
+    private void givePool(Player player, Kit kit) {
         player.getInventory().clear();
-        int slot = 0;
-        slot = catalog(player, slot, item(Material.DIAMOND_SWORD, 1, Enchantment.SHARPNESS, 1));
-        slot = catalog(player, slot, item(Material.NETHERITE_SWORD, 1, null, 0));
-        slot = catalog(player, slot, item(Material.IRON_SWORD, 1, null, 0));
-        slot = catalog(player, slot, item(Material.STONE_SWORD, 1, null, 0));
-        slot = catalog(player, slot, item(Material.DIAMOND_AXE, 1, Enchantment.SHARPNESS, 1));
-        slot = catalog(player, slot, item(Material.BOW, 1, Enchantment.POWER, 1));
-        slot = catalog(player, slot, item(Material.CROSSBOW, 1, null, 0));
-        slot = catalog(player, slot, item(Material.SHIELD, 1, null, 0));
-        slot = catalog(player, slot, item(Material.FISHING_ROD, 1, null, 0));
-        slot = catalog(player, slot, item(Material.ENDER_PEARL, 16, null, 0));
-        slot = catalog(player, slot, item(Material.GOLDEN_APPLE, 8, null, 0));
-        slot = catalog(player, slot, item(Material.COOKED_BEEF, 64, null, 0));
-        slot = catalog(player, slot, item(Material.OBSIDIAN, 64, null, 0));
-        slot = catalog(player, slot, item(Material.END_CRYSTAL, 64, null, 0));
-        slot = catalog(player, slot, item(Material.TOTEM_OF_UNDYING, 8, null, 0));
-        slot = catalog(player, slot, item(Material.RESPAWN_ANCHOR, 16, null, 0));
-        slot = catalog(player, slot, item(Material.GLOWSTONE, 64, null, 0));
-        slot = catalog(player, slot, item(Material.COBBLESTONE, 64, null, 0));
-        slot = catalog(player, slot, item(Material.COBBLESTONE, 64, null, 0));
-        slot = catalog(player, slot, item(Material.COBBLESTONE, 64, null, 0));
-        slot = catalog(player, slot, item(Material.COBBLESTONE, 64, null, 0));
-        slot = catalog(player, slot, item(Material.ARROW, 64, null, 0));
-        slot = catalog(player, slot, item(Material.WATER_BUCKET, 1, null, 0));
-        slot = catalog(player, slot, item(Material.LAVA_BUCKET, 1, null, 0));
-        slot = catalog(player, slot, item(Material.DIAMOND_HELMET, 1, Enchantment.PROTECTION, 2));
-        slot = catalog(player, slot, item(Material.DIAMOND_CHESTPLATE, 1, Enchantment.PROTECTION, 2));
-        slot = catalog(player, slot, item(Material.DIAMOND_LEGGINGS, 1, Enchantment.PROTECTION, 2));
-        slot = catalog(player, slot, item(Material.DIAMOND_BOOTS, 1, Enchantment.PROTECTION, 2));
-        slot = catalog(player, slot, item(Material.NETHERITE_HELMET, 1, Enchantment.PROTECTION, 3));
-        slot = catalog(player, slot, item(Material.NETHERITE_CHESTPLATE, 1, Enchantment.PROTECTION, 3));
-        slot = catalog(player, slot, item(Material.NETHERITE_LEGGINGS, 1, Enchantment.PROTECTION, 3));
-        slot = catalog(player, slot, item(Material.NETHERITE_BOOTS, 1, Enchantment.PROTECTION, 3));
-        slot = catalog(player, slot, splash(PotionType.STRONG_HEALING, 8));
-        slot = catalog(player, slot, splash(PotionType.STRONG_SWIFTNESS, 8));
-        slot = catalog(player, slot, splash(PotionType.STRONG_STRENGTH, 8));
-        slot = catalog(player, slot, splash(PotionType.FIRE_RESISTANCE, 8));
+        ItemStack[] contents = kit.contents();
+        for (int i = 0; i < contents.length && i < 36; i++) {
+            if (contents[i] != null) {
+                player.getInventory().setItem(i, contents[i].clone());
+            }
+        }
         player.updateInventory();
     }
 
-    private int catalog(Player player, int slot, ItemStack item) {
-        if (slot < 36) {
-            player.getInventory().setItem(slot, item);
+    private static void addCount(Map<Material, Integer> counts, ItemStack item) {
+        if (item != null && !item.getType().isAir()) {
+            counts.merge(item.getType(), item.getAmount(), Integer::sum);
         }
-        return slot + 1;
-    }
-
-    private ItemStack splash(PotionType type, int amount) {
-        ItemStack potion = new ItemStack(Material.SPLASH_POTION, amount);
-        PotionMeta meta = (PotionMeta) potion.getItemMeta();
-        meta.setBasePotionType(type);
-        potion.setItemMeta(meta);
-        return potion;
-    }
-
-    private static ItemStack item(Material m, int amount, Enchantment ench, int level) {
-        ItemStack it = new ItemStack(m, amount);
-        if (ench != null) {
-            it.addUnsafeEnchantment(ench, level);
-        }
-        return it;
     }
 
     @EventHandler

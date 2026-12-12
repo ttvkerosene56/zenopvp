@@ -1,6 +1,7 @@
 package club.pvp.kit;
 
 import club.pvp.ZenoPvPPlugin;
+import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.ItemStack;
@@ -71,15 +72,38 @@ public final class PlayerKits {
 
     public ItemStack[] contents(UUID player, Kit kit) {
         Layout stored = map(player).get(kit.name().toLowerCase());
-        return stored != null ? stored.contents : kit.contents();
+        return stored != null ? sanitize(stored.contents, kit) : kit.contents();
     }
 
     public ItemStack offhand(UUID player, Kit kit) {
         Layout stored = map(player).get(kit.name().toLowerCase());
-        if (stored != null && stored.offhand != null) {
+        if (stored != null && stored.offhand != null && stored.offhand.getType() == kit.offhandType()) {
             return stored.offhand;
         }
         return kit.offhand();
+    }
+
+    private ItemStack[] sanitize(ItemStack[] stored, Kit kit) {
+        Map<Material, Integer> allowed = new HashMap<>();
+        for (ItemStack it : kit.contents()) {
+            if (it != null && !it.getType().isAir()) {
+                allowed.merge(it.getType(), it.getAmount(), Integer::sum);
+            }
+        }
+        ItemStack[] out = new ItemStack[stored.length];
+        for (int i = 0; i < stored.length; i++) {
+            ItemStack it = stored[i];
+            if (it == null || it.getType().isAir()) {
+                continue;
+            }
+            Integer left = allowed.get(it.getType());
+            if (left == null || left <= 0) {
+                continue;
+            }
+            allowed.put(it.getType(), left - 1);
+            out[i] = it;
+        }
+        return out;
     }
 
     public int trimIndex(UUID player, String kitName) {

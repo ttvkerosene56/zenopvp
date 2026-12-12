@@ -249,7 +249,7 @@ public final class LobbyManager {
         player.getInventory().setItem(2, null);
         player.getInventory().setItem(3, null);
         player.getInventory().setItem(4, null);
-        player.getInventory().setItem(8, Items.build(Material.WRITABLE_BOOK, "§6§lKit Editor",
+        player.getInventory().setItem(8, Items.build(Material.BOOK, "§6§lKit Editor",
                 List.of("§7Edit your kits", "§7Right-click to open"), "editor", ZenoPvPPlugin.ITEM_KEY));
         refreshPartyItem(player);
         plugin.vip().applyLobbyCosmetics(player);
@@ -264,6 +264,14 @@ public final class LobbyManager {
         if (party == null) {
             item = Items.build(Material.GOAT_HORN, "§6§lCreate a Party",
                     List.of("§7You are not in a party", "§7Right-click to create one"), "party", ZenoPvPPlugin.ITEM_KEY);
+            ItemMeta hornMeta = item.getItemMeta();
+            if (hornMeta instanceof org.bukkit.inventory.meta.MusicInstrumentMeta instrumentMeta) {
+                try {
+                    instrumentMeta.setInstrument(null);
+                    item.setItemMeta(instrumentMeta);
+                } catch (Throwable ignored) {
+                }
+            }
         } else {
             item = Items.build(Material.LECTERN, "§6§lYour Party §7(" + party.size() + ")",
                     List.of("§7Members: §e" + String.join(", ", party.memberNames()),
