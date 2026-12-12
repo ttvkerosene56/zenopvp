@@ -43,6 +43,16 @@ public final class KitManager {
         return kits.get(name.toLowerCase());
     }
 
+    public Kit byDisplay(String display) {
+        String key = display.toLowerCase().trim();
+        for (Kit kit : kits.values()) {
+            if (kit.display().toLowerCase().trim().equals(key)) {
+                return kit;
+            }
+        }
+        return null;
+    }
+
     public void create(String name, Material icon, ArenaType type, KitCategory category) {
         Kit kit = new Kit(name, icon, type, new ItemStack[36], new ItemStack[4]);
         kit.setCategory(category);

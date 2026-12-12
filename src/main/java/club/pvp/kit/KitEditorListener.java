@@ -2,6 +2,7 @@ package club.pvp.kit;
 
 import club.pvp.ZenoPvPPlugin;
 import club.pvp.menu.Menu;
+import club.pvp.queue.QueueManager;
 import club.pvp.util.Items;
 import club.pvp.util.Msg;
 import club.pvp.vip.Cosmetics;
@@ -20,8 +21,10 @@ import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.potion.PotionType;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 public final class KitEditorListener implements Listener {
@@ -59,41 +62,134 @@ public final class KitEditorListener implements Listener {
             Msg.send(player, "§cLeave the queue before editing kits.");
             return;
         }
-        Menu menu = new Menu(3, "§8Kit Editor §7- select a kit");
-        int slot = 10;
-        for (Kit kit : plugin.kits().kits().values()) {
-            if (slot > 16) {
-                break;
-            }
-            ItemStack icon = plugin.kits().iconItem(kit);
-            ItemMeta meta = icon.getItemMeta();
-            meta.setLore(List.of(
-                    "§7Arena: §e" + kit.arenaType().display(),
-                    player.hasPermission("zenopvp.admin")
-                            ? "§eClick to edit the global kit"
-                            : "§eClick to edit your own loadout"));
-            icon.setItemMeta(meta);
-            menu.item(slot++, icon);
+        openSelect(player, 0);
+    }
+
+    private void openSelect(Player player, int pageRaw) {
+        final int page;
+        if (pageRaw < 0 || pageRaw > 2) {
+            page = 0;
+        } else {
+            page = pageRaw;
         }
-        menu.onClick((event) -> {
-            ItemStack item = event.getCurrentItem();
-            if (item == null) {
-                return;
+        Menu menu = new Menu(6, "§8Kit Editor §7- select a kit");
+        boolean admin = player.hasPermission("zenopvp.admin");
+        String editLore = admin ? "§eClick to edit the global kit" : "§eClick to edit your own loadout";
+        Map<Integer, Kit> bySlot = new HashMap<>();
+        Set<Integer> used = new HashSet<>();
+        Set<String> placed = new HashSet<>();
+        if (page == 1) {
+            placeSelect(bySlot, used, placed, menu, plugin.kits().get("sub:cartlt"), editLore);
+            placeSelect(bySlot, used, placed, menu, plugin.kits().get("sub:cartht"), editLore);
+            for (String name : QueueManager.subOrder()) {
+                placeSelect(bySlot, used, placed, menu, plugin.kits().get(name), editLore);
             }
-            Kit selected = null;
             for (Kit kit : plugin.kits().kits().values()) {
-                if (item.getType() == kit.icon() && item.hasItemMeta()
-                        && item.getItemMeta().hasDisplayName()
-                        && item.getItemMeta().getDisplayName().contains(kit.name())) {
-                    selected = kit;
+                if (kit.isSubtier()) {
+                    placeSelect(bySlot, used, placed, menu, kit, editLore);
                 }
             }
+        } else if (page == 2) {
+            for (Kit kit : plugin.kits().kits().values()) {
+                if (kit.isCustom()) {
+                    placeSelect(bySlot, used, placed, menu, kit, editLore);
+                }
+            }
+        } else {
+            int topSlot = 0;
+            for (String name : QueueManager.topRow()) {
+                Kit kit = plugin.kits().get(name);
+                if (kit == null || kit.name().startsWith("sub:")) {
+                    continue;
+                }
+                placed.add(displayKey(kit));
+                bySlot.put(topSlot, kit);
+                menu.item(topSlot, selectIcon(kit, editLore));
+                topSlot++;
+            }
+            Kit vanilla = plugin.kits().get("vanilla");
+            if (vanilla == null) {
+                vanilla = plugin.kits().byDisplay("vanilla");
+            }
+            if (vanilla != null && !vanilla.isSubtier() && !vanilla.isCustom()) {
+                placed.add(displayKey(vanilla));
+                bySlot.put(13, vanilla);
+                menu.item(13, selectIcon(vanilla, editLore));
+            }
+            Kit spear = plugin.kits().get("spearmace");
+            if (spear == null) {
+                spear = plugin.kits().byDisplay("spear mace");
+            }
+            if (spear != null && !spear.isSubtier() && !spear.isCustom()) {
+                placed.add(displayKey(spear));
+                bySlot.put(45, spear);
+                menu.item(45, selectIcon(spear, editLore));
+            }
+            for (Kit kit : plugin.kits().kits().values()) {
+                if (!kit.isSubtier() && !kit.isCustom() && !placed.contains(displayKey(kit))) {
+                    placeSelect(bySlot, used, placed, menu, kit, editLore);
+                }
+            }
+        }
+        menu.item(49, discItem(page));
+        menu.onClick((event) -> {
+            if (event.getSlot() == 49) {
+                event.setCancelled(true);
+                openSelect(player, (page + 1) % 3);
+                return;
+            }
+            Kit selected = bySlot.get(event.getSlot());
             if (selected != null) {
                 player.closeInventory();
                 openEditor(player, selected);
             }
         });
         menu.open(player);
+    }
+
+    private void placeSelect(Map<Integer, Kit> bySlot, Set<Integer> used, Set<String> placed,
+            Menu menu, Kit kit, String editLore) {
+        if (kit == null || placed.contains(displayKey(kit))) {
+            return;
+        }
+        for (int slot = 0; slot < 54; slot++) {
+            if (slot == 13 || slot == 45 || slot == 49 || used.contains(slot)) {
+                continue;
+            }
+            used.add(slot);
+            placed.add(displayKey(kit));
+            bySlot.put(slot, kit);
+            menu.item(slot, selectIcon(kit, editLore));
+            return;
+        }
+    }
+
+    private ItemStack selectIcon(Kit kit, String editLore) {
+        ItemStack icon = plugin.kits().iconItem(kit);
+        ItemMeta meta = icon.getItemMeta();
+        meta.setLore(List.of("§7Arena: §e" + kit.arenaType().display(), editLore));
+        icon.setItemMeta(meta);
+        return icon;
+    }
+
+    private ItemStack discItem(int page) {
+        if (page == 1) {
+            return Items.build(Material.MUSIC_DISC_CAT, "§b§lSubTiers",
+                    List.of("§7Showing: §bsubtiers",
+                            "§eClick to switch to Kero's Customs"), null, null);
+        }
+        if (page == 2) {
+            return Items.build(Material.MUSIC_DISC_CAT, "§d§lKero's Customs",
+                    List.of("§7Showing: §dcustom kits",
+                            "§eClick to switch to normal gamemodes"), null, null);
+        }
+        return Items.build(Material.MUSIC_DISC_CAT, "§6§lNormal Gamemodes",
+                List.of("§7Showing: §6normal gamemodes",
+                        "§eClick to switch to subtiers"), null, null);
+    }
+
+    private static String displayKey(Kit kit) {
+        return kit.display().toLowerCase(java.util.Locale.ROOT).trim();
     }
 
     private void openEditor(Player player, Kit kit) {

@@ -29,6 +29,14 @@ public final class QueueManager {
     private static final List<String> SUB_ORDER = List.of(
             "sub:speed", "sub:diasmp", "sub:bow", "sub:creeper", "sub:bedpvp", "sub:diamondcrystal", "sub:ogv");
 
+    public static List<String> topRow() {
+        return TOP_ROW;
+    }
+
+    public static List<String> subOrder() {
+        return SUB_ORDER;
+    }
+
     private final ZenoPvPPlugin plugin;
     private final Map<UUID, List<String>> soloQueue = new HashMap<>();
     private final Map<UUID, List<String>> rankedQueue = new HashMap<>();
