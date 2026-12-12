@@ -5,6 +5,7 @@ import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.ItemStack;
+import java.util.Locale;
 
 public final class Kit {
 
@@ -16,6 +17,7 @@ public final class Kit {
     private ItemStack offhand;
     private int firstTo = 1;
     private boolean speed;
+    private KitCategory category = KitCategory.NORMAL;
 
     public Kit(String name, Material icon, ArenaType arenaType, ItemStack[] contents, ItemStack[] armor) {
         this(name, icon, arenaType, contents, armor, null);
@@ -95,12 +97,21 @@ public final class Kit {
         this.speed = speed;
     }
 
+    public KitCategory category() {
+        return category;
+    }
+
+    public void setCategory(KitCategory category) {
+        this.category = category == null ? KitCategory.NORMAL : category;
+    }
+
     public void saveTo(YamlConfiguration cfg, String path) {
         cfg.set(path + ".name", name);
         cfg.set(path + ".icon", icon.name());
         cfg.set(path + ".arenaType", arenaType.name());
         cfg.set(path + ".firstTo", firstTo);
         cfg.set(path + ".speed", speed);
+        cfg.set(path + ".category", category.name());
         for (int i = 0; i < contents.length; i++) {
             cfg.set(path + ".contents." + i, contents[i]);
         }
@@ -141,6 +152,12 @@ public final class Kit {
         Kit kit = new Kit(name, icon, type, contents, armor);
         kit.setOffhand(s.getItemStack("offhand"));
         kit.setFirstTo(s.getInt("firstTo", 1));
+        KitCategory cat = KitCategory.parse(s.getString("category"));
+        if (cat == null) {
+            cat = name.toLowerCase(Locale.ROOT).startsWith("sub:")
+                    ? KitCategory.SUBTIERS : KitCategory.NORMAL;
+        }
+        kit.setCategory(cat);
         return kit;
     }
 }

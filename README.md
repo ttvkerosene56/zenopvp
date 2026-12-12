@@ -71,7 +71,7 @@ The finished plugin appears at `target/ZenoPvP.jar`. No extra configuration is n
 2. **Protect the spawn region:** stand at two opposite corners of the lobby and run `/zenopvp lobbypos1` then `/zenopvp lobbypos2`
 3. **Back up the lobby** so you can undo grief later: `/zenopvp lobbybackup`
 4. **Nothing to do for arenas:** two built-in maps (one **Normal**, one **Terrain**) are generated automatically at every server start, complete with bedrock floor, walls and barrier roof, and spawns on opposite sides. Matches duplicate a fresh copy per game. If you ever want a custom map instead, you can still mark corners with `/zenopvp pos1` / `/zenopvp pos2`, spawns with `/zenopvp spawn a` / `/zenopvp spawn b`, and run `/zenopvp createtemplate <name> <normal|terrain>`
-5. **Create kits:** `/zenopvp createkit <name> <normal|terrain> [icon material]`, then use the in-game kit editor item in the lobby to fill its loadout — any kit whose arena type has no template shows as *Temporarily disabled* to players
+5. **Create kits:** `/zenopvp createkit <name> <normal|subtiers|customs> [icon material]` — the category decides which queue page the kit shows on (**Normal**, **SubTiers**, or **Kero's Customs**). Change the map it uses with `/zenopvp kitarena <kit> <normal|terrain>` and re-set its icon by holding an item and running `/zenopvp kiticon <kit>`. Then use the in-game kit editor item in the lobby to fill its loadout
 6. **Optional — VIPs:** `/zenopvp vip <player>` to grant cosmetics
 
 Players get the queue, kit editor and party items automatically when they join the lobby.
@@ -86,7 +86,7 @@ Players get the queue, kit editor and party items automatically when they join t
 | `/party` | Party management |
 | `/duel <ign>` | Challenge a player |
 | `/duelaccept`, `/dueldeny` | Respond to a duel request |
-| `/zenopvp` (alias `/zpvp`) | Admin: `setlobby`, `lobbypos1/2`, `lobbybackup`, `lobbyrestore`, `pos1/pos2`, `spawn`, `createtemplate`, `createkit`, `kits`, `templates`, `instances`, `vip`, `unvip` |
+| `/zenopvp` (alias `/zpvp`) | Admin: `setlobby`, `lobbypos1/2`, `lobbybackup`, `lobbyrestore`, `pos1/pos2`, `spawn`, `createtemplate`, `createkit`, `kitarena`, `kiticon`, `kits`, `templates`, `instances`, `vip`, `unvip` |
 
 ## Configuration
 

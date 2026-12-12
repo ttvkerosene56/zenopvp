@@ -3,6 +3,8 @@ package club.pvp.command;
 import club.pvp.ZenoPvPPlugin;
 import club.pvp.arena.ArenaType;
 import club.pvp.arena.ArenaManager;
+import club.pvp.kit.Kit;
+import club.pvp.kit.KitCategory;
 import club.pvp.util.Msg;
 import club.pvp.vip.Rank;
 import org.bukkit.Bukkit;
@@ -19,7 +21,8 @@ import java.util.Locale;
 public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> ADMIN = List.of("setlobby", "lobbypos1", "lobbypos2", "lobbybackup", "lobbyrestore",
-            "pos1", "pos2", "spawn", "createtemplate", "createkit", "templates", "kits", "instances", "vip", "unvip");
+            "pos1", "pos2", "spawn", "createtemplate", "createkit", "kitarena", "kiticon", "templates", "kits",
+            "instances", "vip", "unvip");
 
     private final ZenoPvPPlugin plugin;
 
@@ -155,12 +158,12 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
             }
             case "createkit" -> {
                 if (args.length < 3) {
-                    Msg.send(sender, "§cUsage: /zpvp createkit <name> <normal|terrain> [icon material]");
+                    Msg.send(sender, "§cUsage: /zpvp createkit <name> <normal|subtiers|customs> [icon material]");
                     return;
                 }
-                ArenaType type = ArenaType.parse(args[2]);
-                if (type == null) {
-                    Msg.send(sender, "§cUnknown arena type. Use normal or terrain.");
+                KitCategory category = KitCategory.parse(args[2]);
+                if (category == null) {
+                    Msg.send(sender, "§cUnknown category. Use normal, subtiers or customs.");
                     return;
                 }
                 if (plugin.kits().get(args[1]) != null) {
@@ -176,9 +179,54 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                     }
                     icon = parsed;
                 }
-                plugin.kits().create(args[1], icon, type);
-                Msg.send(sender, "§aKit §e" + args[1] + "§a created with a §e" + type.display()
-                        + "§a arena. Use the kit editor to set its contents.");
+                String kitName = category == KitCategory.SUBTIERS && !args[1].toLowerCase(Locale.ROOT).startsWith("sub:")
+                        ? "sub:" + args[1] : args[1];
+                plugin.kits().create(kitName, icon, ArenaType.NORMAL, category);
+                Msg.send(sender, "§aKit §e" + kitName + "§a created in §e" + category.display()
+                        + "§a. Arena: §e" + plugin.kits().get(kitName).arenaType().display()
+                        + "§a (change with /zpvp kitarena). Use the kit editor to set its contents.");
+            }
+            case "kitarena" -> {
+                if (args.length < 3) {
+                    Msg.send(sender, "§cUsage: /zpvp kitarena <kit> <normal|terrain>");
+                    return;
+                }
+                Kit kit = plugin.kits().get(args[1]);
+                if (kit == null) {
+                    Msg.send(sender, "§cUnknown kit.");
+                    return;
+                }
+                ArenaType type = ArenaType.parse(args[2]);
+                if (type == null) {
+                    Msg.send(sender, "§cUnknown arena type. Use normal or terrain.");
+                    return;
+                }
+                kit.setArenaType(type);
+                plugin.kits().saveAll();
+                Msg.send(sender, "§aKit §e" + kit.name() + "§a now uses §e" + type.display() + "§a arenas.");
+            }
+            case "kiticon" -> {
+                if (player == null) {
+                    Msg.send(sender, "§cIn-game only.");
+                    return;
+                }
+                if (args.length < 2) {
+                    Msg.send(sender, "§cUsage: /zpvp kiticon <kit> — hold the item you want as the icon");
+                    return;
+                }
+                Kit kit = plugin.kits().get(args[1]);
+                if (kit == null) {
+                    Msg.send(sender, "§cUnknown kit.");
+                    return;
+                }
+                org.bukkit.inventory.ItemStack held = player.getInventory().getItemInMainHand();
+                if (held == null || held.getType().isAir()) {
+                    Msg.send(sender, "§cHold the item you want as the icon.");
+                    return;
+                }
+                kit.setIcon(held.getType());
+                plugin.kits().saveAll();
+                Msg.send(sender, "§aKit §e" + kit.name() + "§a icon set to §e" + held.getType().name() + "§a.");
             }
             case "kits" -> {
                 if (plugin.kits().kits().isEmpty()) {
@@ -187,7 +235,8 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                 }
                 Msg.send(sender, "§7Kits:");
                 plugin.kits().kits().values().forEach(k ->
-                        Msg.send(sender, "§8 - §e" + k.name() + " §7(arena: " + k.arenaType().display()
+                        Msg.send(sender, "§8 - §e" + k.name() + " §7(category: " + k.category().display()
+                                + ", arena: " + k.arenaType().display()
                                 + ", icon: " + k.icon().name() + ")"));
             }
             case "templates" -> {
@@ -240,8 +289,8 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                 }
             }
             default -> Msg.send(sender, "§7Admin: setlobby, lobbypos1, lobbypos2, lobbybackup, lobbyrestore, "
-                    + "pos1, pos2, spawn <a|b>, createtemplate <name> <type>, createkit <name> <type> [icon], "
-                    + "kits, templates, instances, vip <player>, unvip <player>");
+                    + "pos1, pos2, spawn <a|b>, createtemplate <name> <type>, createkit <name> <category> [icon], "
+                    + "kitarena <kit> <type>, kiticon <kit>, kits, templates, instances, vip <player>, unvip <player>");
         }
     }
 
@@ -261,10 +310,22 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                     .filter(n -> n.toLowerCase(Locale.ROOT).startsWith(args[1].toLowerCase(Locale.ROOT)))
                     .toList();
         }
-        if (args.length == 3 && (args[0].equalsIgnoreCase("createtemplate")
-                || args[0].equalsIgnoreCase("createkit"))) {
+        if (args.length == 3 && args[0].equalsIgnoreCase("createtemplate")) {
             return List.of("normal", "terrain").stream()
                     .filter(s -> s.startsWith(args[2].toLowerCase(Locale.ROOT))).toList();
+        }
+        if (args.length == 3 && args[0].equalsIgnoreCase("createkit")) {
+            return List.of("normal", "subtiers", "customs").stream()
+                    .filter(s -> s.startsWith(args[2].toLowerCase(Locale.ROOT))).toList();
+        }
+        if (args.length == 3 && (args[0].equalsIgnoreCase("kitarena")
+                || args[0].equalsIgnoreCase("kiticon"))) {
+            return plugin.kits().kits().keySet().stream()
+                    .filter(s -> s.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
+        }
+        if (args.length == 4 && args[0].equalsIgnoreCase("kitarena")) {
+            return List.of("normal", "terrain").stream()
+                    .filter(s -> s.startsWith(args[3].toLowerCase(Locale.ROOT))).toList();
         }
         return List.of();
     }

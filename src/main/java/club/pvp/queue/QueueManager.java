@@ -2,6 +2,7 @@ package club.pvp.queue;
 
 import club.pvp.ZenoPvPPlugin;
 import club.pvp.kit.Kit;
+import club.pvp.kit.KitCategory;
 import club.pvp.kit.KitManager;
 import club.pvp.menu.Menu;
 import club.pvp.util.Items;
@@ -31,7 +32,7 @@ public final class QueueManager {
     private final ZenoPvPPlugin plugin;
     private final Map<UUID, List<String>> soloQueue = new HashMap<>();
     private final Map<UUID, List<String>> rankedQueue = new HashMap<>();
-    private final Map<UUID, Boolean> subtierView = new HashMap<>();
+    private final Map<UUID, Integer> pageView = new HashMap<>();
     private final Map<UUID, Boolean> cartHigh = new HashMap<>();
 
     public QueueManager(ZenoPvPPlugin plugin) {
@@ -73,12 +74,12 @@ public final class QueueManager {
             Msg.send(player, "§cYou are already in a match!");
             return;
         }
-        boolean subtiers = subtierView.getOrDefault(player.getUniqueId(), false);
+        int page = pageView.getOrDefault(player.getUniqueId(), 0);
         boolean rankOn = ranked;
         KitManager kits = plugin.kits();
         Menu menu = new Menu(6, ranked ? "§8Ranked Duels" : "§8Queue Duels");
         List<String> mine = (rankOn ? rankedQueue : soloQueue).get(player.getUniqueId());
-        if (subtiers) {
+        if (page == 1) {
             Set<Integer> used = new HashSet<>();
             ItemStack cart = cartIcon(kits, player, mine, rankOn);
             if (cart != null) {
@@ -99,7 +100,7 @@ public final class QueueManager {
                 menu.item(slot, queueIcon(kits, kit, player, mine, rankOn));
             }
             for (Kit kit : kits.kits().values()) {
-                if (!kit.name().startsWith("sub:")
+                if (!isSubtier(kit)
                         || SUB_ORDER.contains(kit.name().toLowerCase(Locale.ROOT))
                         || kit.name().toLowerCase(Locale.ROOT).startsWith("sub:cart")) {
                     continue;
@@ -113,6 +114,22 @@ public final class QueueManager {
             if (used.isEmpty()) {
                 menu.item(0, Items.build(Material.GRAY_DYE, "§7No subtiers yet",
                         List.of("§7Subtier kits will show up here"), null, null));
+            }
+        } else if (page == 2) {
+            Set<Integer> used = new HashSet<>();
+            for (Kit kit : kits.kits().values()) {
+                if (!isCustom(kit)) {
+                    continue;
+                }
+                int slot = freeSlot(used);
+                if (slot < 0) {
+                    break;
+                }
+                menu.item(slot, queueIcon(kits, kit, player, mine, rankOn));
+            }
+            if (used.isEmpty()) {
+                menu.item(0, Items.build(Material.GRAY_DYE, "§d§lKero's Customs — empty",
+                        List.of("§7Custom kits will show up here"), null, null));
             }
         } else {
             Set<Integer> used = new HashSet<>();
@@ -129,7 +146,7 @@ public final class QueueManager {
             }
             for (Kit kit : kits.kits().values()) {
                 String key = kit.name().toLowerCase(Locale.ROOT);
-                if (kit.name().startsWith("sub:") || TOP_ROW.contains(key)
+                if (isSubtier(kit) || isCustom(kit) || TOP_ROW.contains(key)
                         || key.equals("vanilla") || key.equals("spearmace")) {
                     continue;
                 }
@@ -140,19 +157,19 @@ public final class QueueManager {
                 menu.item(slot, queueIcon(kits, kit, player, mine, rankOn));
             }
             Kit vanilla = kits.get("vanilla");
-            if (vanilla != null && !vanilla.name().startsWith("sub:")) {
+            if (vanilla != null && !isSubtier(vanilla) && !isCustom(vanilla)) {
                 menu.item(13, queueIcon(kits, vanilla, player, mine, rankOn));
             }
             Kit spear = kits.get("spearmace");
-            if (spear != null && !spear.name().startsWith("sub:")) {
+            if (spear != null && !isSubtier(spear) && !isCustom(spear)) {
                 menu.item(45, queueIcon(kits, spear, player, mine, rankOn));
             }
         }
-        menu.item(49, discItem(subtiers));
+        menu.item(49, discItem(page));
         menu.onClick((event) -> {
             if (event.getSlot() == 49) {
                 event.setCancelled(true);
-                subtierView.put(player.getUniqueId(), !subtiers);
+                pageView.put(player.getUniqueId(), (page + 1) % 3);
                 openQueueMenu(player, ranked);
                 return;
             }
@@ -230,15 +247,28 @@ public final class QueueManager {
         return -1;
     }
 
-    private ItemStack discItem(boolean subtiers) {
-        if (subtiers) {
-            return Items.build(Material.MUSIC_DISC_CAT, "§b§lSubtiers",
+    private ItemStack discItem(int page) {
+        if (page == 1) {
+            return Items.build(Material.MUSIC_DISC_CAT, "§b§lSubTiers",
                     List.of("§7Showing: §bsubtiers",
+                            "§eClick to switch to Kero's Customs"), null, null);
+        }
+        if (page == 2) {
+            return Items.build(Material.MUSIC_DISC_CAT, "§d§lKero's Customs",
+                    List.of("§7Showing: §dcustom kits",
                             "§eClick to switch to normal gamemodes"), null, null);
         }
         return Items.build(Material.MUSIC_DISC_CAT, "§6§lNormal Gamemodes",
                 List.of("§7Showing: §6normal gamemodes",
                         "§eClick to switch to subtiers"), null, null);
+    }
+
+    private boolean isSubtier(Kit kit) {
+        return kit.category() == KitCategory.SUBTIERS || kit.name().startsWith("sub:");
+    }
+
+    private boolean isCustom(Kit kit) {
+        return kit.category() == KitCategory.CUSTOMS;
     }
 
     private void handleQueueClick(Player player, InventoryClickEvent event, boolean ranked) {
