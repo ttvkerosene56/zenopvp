@@ -139,24 +139,30 @@ public final class ArenaManager {
         int groundY = world.getHighestBlockYAt(baseX, baseZ);
         int floor = schem.floorLevel();
         int cz = (minZ + maxZ) / 2;
-        int ax = -1;
-        int bx = -1;
-        for (int x = minX + 1; x <= maxX - 1; x++) {
-            if (schem.surfaceY(x - minX, cz - minZ) == floor) {
-                ax = x;
-                break;
+        int cx = (minX + maxX) / 2;
+        int openCenter = -1;
+        for (int r = 0; r < sizeX && openCenter < 0; r++) {
+            if (cx - r > minX && spawnable(schem, cx - r - minX, cz - minZ, floor)) {
+                openCenter = cx - r;
+            } else if (cx + r < maxX && spawnable(schem, cx + r - minX, cz - minZ, floor)) {
+                openCenter = cx + r;
             }
         }
-        for (int x = maxX - 1; x >= minX + 1; x--) {
-            if (schem.surfaceY(x - minX, cz - minZ) == floor) {
-                bx = x;
-                break;
+        int ax;
+        int bx;
+        if (openCenter >= 0) {
+            int left = openCenter;
+            while (left - 1 > minX && spawnable(schem, left - 1 - minX, cz - minZ, floor)) {
+                left--;
             }
-        }
-        if (ax < 0) {
+            int right = openCenter;
+            while (right + 1 < maxX && spawnable(schem, right + 1 - minX, cz - minZ, floor)) {
+                right++;
+            }
+            ax = Math.min(left + 2, openCenter);
+            bx = Math.max(right - 2, openCenter);
+        } else {
             ax = minX + sizeX / 4;
-        }
-        if (bx < 0) {
             bx = maxX - sizeX / 4;
         }
         int ay = groundY + Math.max(0, schem.surfaceY(ax - minX, cz - minZ)) + 1;
@@ -167,6 +173,14 @@ public final class ArenaManager {
                 minX, groundY, minZ, maxX, groundY + schem.height() - 1, maxZ, a, b, schem));
         plugin.getLogger().info("Registered schematic arena '" + name + "' (" + type.display()
                 + ", " + sizeX + "x" + schem.height() + "x" + sizeZ + ").");
+    }
+
+    private boolean spawnable(Schematic schem, int x, int z, int floor) {
+        if (schem.surfaceY(x, z) != floor) {
+            return false;
+        }
+        return schem.materialAt(x, floor + 1, z) == Material.AIR
+                && schem.materialAt(x, floor + 2, z) == Material.AIR;
     }
 
     private void clearLegacyAuto(World world, int baseX, int baseZ, int fromY, int toY) {
@@ -275,6 +289,31 @@ public final class ArenaManager {
                         Material m = schem.materialAt(x - t.minX(), y, z - t.minZ());
                         world.getBlockAt(x + dx, t.minY() + dy + y, z + dz)
                                 .setBlockData(m.createBlockData(), false);
+                    }
+                }
+            }
+            int worldMinY = world.getMinHeight();
+            int bedrock = Math.max(t.minY() + dy - 1, worldMinY);
+            int rBase = roofBase(t) + dy;
+            for (int x = t.minX(); x <= t.maxX(); x++) {
+                for (int z = t.minZ(); z <= t.maxZ(); z++) {
+                    world.getBlockAt(x + dx, bedrock, z + dz)
+                            .setBlockData(Material.BEDROCK.createBlockData(), false);
+                    for (int y = rBase; y < rBase + ROOF_THICKNESS; y++) {
+                        world.getBlockAt(x + dx, y, z + dz)
+                                .setBlockData(Material.BARRIER.createBlockData(), false);
+                    }
+                    boolean edge = x == t.minX() || x == t.maxX() || z == t.minZ() || z == t.maxZ();
+                    if (edge) {
+                        for (int y = bedrock + 1; y < rBase; y++) {
+                            int sy = y - t.minY() - dy;
+                            Material cur = sy >= 0 && sy < schem.height()
+                                    ? schem.materialAt(x - t.minX(), sy, z - t.minZ()) : Material.AIR;
+                            if (cur == Material.AIR) {
+                                world.getBlockAt(x + dx, y, z + dz)
+                                        .setBlockData(Material.BARRIER.createBlockData(), false);
+                            }
+                        }
                     }
                 }
             }
@@ -395,7 +434,7 @@ public final class ArenaManager {
 
     private int bedrockY(ArenaTemplate t) {
         if (t.schematic() != null) {
-            return t.minY();
+            return t.minY() - 1;
         }
         return t.minY() - 1 - (t.type() == ArenaType.TERRAIN
                 ? TERRAIN_GROUND_DEPTH : NORMAL_GROUND_DEPTH);
