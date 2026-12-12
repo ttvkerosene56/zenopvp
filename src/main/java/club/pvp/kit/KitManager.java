@@ -81,6 +81,9 @@ public final class KitManager {
             ConfigurationSection s = cfg.getConfigurationSection("kit");
             if (s != null) {
                 String stored = s.getString("name", fileName);
+                if (stored.equalsIgnoreCase("sub:bedpvp")) {
+                    continue;
+                }
                 Kit kit = Kit.loadFrom(stored, s);
                 kit.setFirstTo(s.getInt("firstTo", defaultFirstTo(stored)));
                 kit.setSpeed(s.getBoolean("speed", stored.equalsIgnoreCase("sub:speed")));
@@ -432,8 +435,6 @@ public final class KitManager {
                         enchanted(Material.IRON_LEGGINGS, ench(Enchantment.PROTECTION, 3)),
                         enchanted(Material.IRON_BOOTS, ench(Enchantment.PROTECTION, 3)))));
         kits.putIfAbsent("sub:creeper", new Kit("sub:Creeper", Material.CREEPER_SPAWN_EGG, ArenaType.TERRAIN,
-                new ItemStack[36], new ItemStack[4]));
-        kits.putIfAbsent("sub:bedpvp", new Kit("sub:BedPvp", Material.RED_BED, ArenaType.TERRAIN,
                 new ItemStack[36], new ItemStack[4]));
         kits.putIfAbsent("sub:diamondcrystal", new Kit("sub:Diamond Crystal", Material.END_CRYSTAL, ArenaType.TERRAIN,
                 new ItemStack[36], new ItemStack[4]));

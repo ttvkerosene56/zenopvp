@@ -28,7 +28,7 @@ public final class QueueManager {
     private static final List<String> TOP_ROW = List.of(
             "sword", "axe", "mace", "uhc", "nethpot", "pot", "smp");
     private static final List<String> SUB_ORDER = List.of(
-            "sub:speed", "sub:diasmp", "sub:bow", "sub:creeper", "sub:bedpvp", "sub:diamondcrystal", "sub:ogv");
+            "sub:speed", "sub:diasmp", "sub:bow", "sub:creeper", "sub:diamondcrystal", "sub:ogv");
 
     private static final int OGV_SLOT = 33;
 
