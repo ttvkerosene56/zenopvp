@@ -30,6 +30,8 @@ public final class QueueManager {
     private static final List<String> SUB_ORDER = List.of(
             "sub:speed", "sub:diasmp", "sub:bow", "sub:creeper", "sub:bedpvp", "sub:diamondcrystal", "sub:ogv");
 
+    private static final int OGV_SLOT = 33;
+
     public static List<String> topRow() {
         return TOP_ROW;
     }
@@ -88,10 +90,11 @@ public final class QueueManager {
         final int page = Math.min(Math.max(pageRaw, 0), 1);
         boolean rankOn = ranked;
         KitManager kits = plugin.kits();
-        Menu menu = new Menu(KitLayout.ROWS, ranked ? "§8Ranked Duels" : "§8Queue Duels");
+        Menu menu = new Menu(KitLayout.ROWS, ranked ? "§fRanked Duels" : "§fQueue Duels");
         List<String> mine = (rankOn ? rankedQueue : soloQueue).get(player.getUniqueId());
         if (page == 1) {
             Set<Integer> used = new HashSet<>();
+            used.add(OGV_SLOT);
             ItemStack cart = cartIcon(kits, player, mine, rankOn);
             if (cart != null) {
                 int slot = freeSlot(used);
@@ -100,6 +103,9 @@ public final class QueueManager {
                 }
             }
             for (String name : SUB_ORDER) {
+                if (name.equalsIgnoreCase("sub:ogv")) {
+                    continue;
+                }
                 Kit kit = kits.get(name);
                 if (kit == null) {
                     continue;
@@ -113,7 +119,9 @@ public final class QueueManager {
             for (Kit kit : kits.kits().values()) {
                 if (!isSubtier(kit)
                         || SUB_ORDER.contains(kit.name().toLowerCase(Locale.ROOT))
-                        || kit.name().toLowerCase(Locale.ROOT).startsWith("sub:cart")) {
+                        || kit.name().toLowerCase(Locale.ROOT).startsWith("sub:cart")
+                        || kit.name().equalsIgnoreCase("sub:ogv")
+                        || kit.display().toLowerCase(Locale.ROOT).contains("crystal")) {
                     continue;
                 }
                 int slot = freeSlot(used);
@@ -122,7 +130,11 @@ public final class QueueManager {
                 }
                 menu.item(slot, queueIcon(kits, kit, player, mine, rankOn));
             }
-            if (used.isEmpty()) {
+            Kit ogv = kits.get("sub:ogv");
+            if (ogv != null) {
+                menu.item(OGV_SLOT, queueIcon(kits, ogv, player, mine, rankOn));
+            }
+            if (used.size() <= 1 && ogv == null && cart == null) {
                 menu.item(10, Items.build(Material.GRAY_DYE, "§7No subtiers yet",
                         List.of("§7Subtier kits will show up here"), null, null));
             }
