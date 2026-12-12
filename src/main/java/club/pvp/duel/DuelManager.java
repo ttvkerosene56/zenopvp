@@ -29,9 +29,6 @@ import java.util.UUID;
 
 public final class DuelManager implements Listener {
 
-    public static final int MAX_FIRST_TO = 100;
-    private static final long EXPIRY_MS = 60_000;
-
     private final PvpClubPlugin plugin;
     private final Map<UUID, Request> requests = new HashMap<>();
 
@@ -154,7 +151,7 @@ public final class DuelManager implements Listener {
                 } catch (NumberFormatException ignored) {
                 }
             }
-            ft = Math.max(1, Math.min(MAX_FIRST_TO, ft));
+            ft = Math.max(1, Math.min(plugin.settings().duelMaxFirstTo(), ft));
             challenger.closeInventory();
             sendRequest(challenger, target, kit, ft);
         });
@@ -203,7 +200,8 @@ public final class DuelManager implements Listener {
             Msg.send(target, "§cThat duel request is no longer valid.");
             return;
         }
-        if (System.currentTimeMillis() - request.created > EXPIRY_MS) {
+        if (System.currentTimeMillis() - request.created
+                > plugin.settings().duelExpirySeconds() * 1000L) {
             Msg.send(target, "§cThat duel request expired.");
             return;
         }

@@ -1,0 +1,13 @@
+settings:
+  # How long a duel request stays valid, in seconds.
+  duel-expiry-seconds: 60
+  # Highest first-to count players can pick when dueling.
+  duel-max-first-to: 100
+  # Hard time limit for a match, in seconds. Ends in a draw when reached.
+  match-duration-seconds: 300
+  # ELO settings.
+  elo-default-rating: 1000
+  elo-k-factor: 32
+  elo-min-rating: 100
+  # How many recent matches are kept per player in /stats.
+  match-history-limit: 10

@@ -6,6 +6,10 @@ import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public final class StatsManager {
@@ -59,6 +63,26 @@ public final class StatsManager {
 
     public int losses(UUID player) {
         return get(player, "losses");
+    }
+
+    public void addHistory(UUID player, String kit, String result, String opponent, String score) {
+        Map<String, String> entry = new LinkedHashMap<>();
+        entry.put("kit", kit);
+        entry.put("result", result);
+        entry.put("opponent", opponent);
+        entry.put("score", score);
+        List<Map<?, ?>> history = new ArrayList<>(cfg.getMapList(player + ".history"));
+        history.add(0, entry);
+        int limit = plugin.settings().matchHistoryLimit();
+        while (history.size() > limit) {
+            history.remove(history.size() - 1);
+        }
+        cfg.set(player + ".history", history);
+        save();
+    }
+
+    public List<Map<?, ?>> history(UUID player) {
+        return cfg.getMapList(player + ".history");
     }
 
     private void save() {

@@ -11,6 +11,9 @@ commands:
   stats:
     description: View your stats
     usage: /stats
+  elo:
+    description: View ELO ratings and the ranked leaderboard
+    usage: /elo [me|top <gamemode>|<player>]
   leave:
     description: Forfeit your match or leave the queue and return to the lobby
     usage: /leave

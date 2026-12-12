@@ -2,6 +2,7 @@ package club.pvp;
 
 import club.pvp.arena.ArenaManager;
 import club.pvp.command.DuelCommand;
+import club.pvp.command.EloCommand;
 import club.pvp.command.LeaveCommand;
 import club.pvp.command.PvpClubCommand;
 import club.pvp.command.StatsCommand;
@@ -20,6 +21,7 @@ import club.pvp.party.PartyListener;
 import club.pvp.party.PartyManager;
 import club.pvp.kit.PlayerKits;
 import club.pvp.util.ServerTuning;
+import club.pvp.util.Settings;
 import club.pvp.queue.QueueManager;
 import club.pvp.ranked.EloManager;
 import club.pvp.stats.StatsManager;
@@ -33,6 +35,7 @@ public final class PvpClubPlugin extends JavaPlugin {
 
     public static NamespacedKey ITEM_KEY;
 
+    private Settings settings;
     private StatsManager statsManager;
     private KitManager kitManager;
     private ArenaManager arenaManager;
@@ -52,6 +55,8 @@ public final class PvpClubPlugin extends JavaPlugin {
     public void onEnable() {
         ITEM_KEY = new NamespacedKey(this, "pvpclub_item");
 
+        saveDefaultConfig();
+        settings = new Settings(this);
         statsManager = new StatsManager(this);
         kitManager = new KitManager(this);
         arenaManager = new ArenaManager(this);
@@ -88,6 +93,12 @@ public final class PvpClubPlugin extends JavaPlugin {
         PluginCommand stats = getCommand("stats");
         StatsCommand statsCommand = new StatsCommand(this);
         stats.setExecutor(statsCommand);
+        stats.setTabCompleter(statsCommand);
+
+        EloCommand eloCommand = new EloCommand(this);
+        PluginCommand elo = getCommand("elo");
+        elo.setExecutor(eloCommand);
+        elo.setTabCompleter(eloCommand);
 
         LeaveCommand leaveCommand = new LeaveCommand(this);
         getCommand("leave").setExecutor(leaveCommand);
@@ -107,6 +118,7 @@ public final class PvpClubPlugin extends JavaPlugin {
                 + kitManager.kits().size() + " kit(s).");
     }
 
+    public Settings settings() { return settings; }
     public StatsManager stats() { return statsManager; }
     public KitManager kits() { return kitManager; }
     public ArenaManager arenas() { return arenaManager; }

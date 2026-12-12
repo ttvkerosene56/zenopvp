@@ -16,9 +16,10 @@ import org.bukkit.inventory.meta.SkullMeta;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
-public final class StatsCommand implements CommandExecutor {
+public final class StatsCommand implements CommandExecutor, org.bukkit.command.TabCompleter {
 
     private final PvpClubPlugin plugin;
 
@@ -77,7 +78,48 @@ public final class StatsCommand implements CommandExecutor {
         menu.item(16, named(Material.REDSTONE_BLOCK, "§4§lLosses",
                 List.of("§7Losses: §e" + plugin.stats().losses(target))));
         menu.item(22, eloItem(target));
+        menu.item(11, historyItem(target));
         menu.open(viewer);
+    }
+
+    private ItemStack historyItem(UUID target) {
+        List<Map<?, ?>> history = plugin.stats().history(target);
+        List<String> lore = new ArrayList<>();
+        lore.add("§7Recent matches");
+        if (history.isEmpty()) {
+            lore.add("§8No matches yet.");
+        }
+        int i = 1;
+        for (Map<?, ?> entry : history) {
+            String result = String.valueOf(entry.get("result"));
+            String label = switch (result) {
+                case "W" -> "§aWin";
+                case "L" -> "§cLoss";
+                default -> "§eDraw";
+            };
+            String kit = String.valueOf(entry.get("kit"));
+            String opponent = String.valueOf(entry.get("opponent"));
+            String score = String.valueOf(entry.get("score"));
+            String line = "§8" + i + ". " + label + " §7vs §f" + opponent + " §7(" + kit;
+            if (!score.isEmpty() && !"null".equals(score)) {
+                line += " " + score;
+            }
+            line += ")";
+            lore.add(line);
+            i++;
+        }
+        return named(Material.WRITABLE_BOOK, "§b§lMatch History", lore);
+    }
+
+    @Override
+    public java.util.List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (args.length == 1) {
+            String prefix = args[0].toLowerCase(java.util.Locale.ROOT);
+            return Bukkit.getOnlinePlayers().stream().map(Player::getName)
+                    .filter(n -> n.toLowerCase(java.util.Locale.ROOT).startsWith(prefix))
+                    .toList();
+        }
+        return List.of();
     }
 
     private ItemStack eloItem(UUID target) {

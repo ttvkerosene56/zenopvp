@@ -26,8 +26,6 @@ import java.util.UUID;
 
 public final class MatchManager {
 
-    private static final long MAX_DURATION_TICKS = 20L * 300L;
-
     private final PvpClubPlugin plugin;
     private final Map<UUID, Match> byPlayer = new HashMap<>();
     private final List<Match> matches = new ArrayList<>();
@@ -130,7 +128,7 @@ public final class MatchManager {
         }
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> countdownTick(match, players, 2), 20L);
         BukkitTask timeout = plugin.getServer().getScheduler().runTaskLater(plugin,
-                () -> end(match, -1), MAX_DURATION_TICKS);
+                () -> end(match, -1), 20L * plugin.settings().matchDurationSeconds());
         return true;
     }
 
@@ -348,6 +346,20 @@ public final class MatchManager {
         return String.join(", ", names);
     }
 
+    private String opposingNames(Match match, int team) {
+        List<String> names = new ArrayList<>();
+        for (int t = 0; t < match.teams().size(); t++) {
+            if (t == team) {
+                continue;
+            }
+            for (UUID id : match.teams().get(t)) {
+                Player p = Bukkit.getPlayer(id);
+                names.add(p != null ? p.getName() : "?");
+            }
+        }
+        return String.join(", ", names);
+    }
+
     public void onQuit(Player player) {
         Match match = byPlayer.remove(player.getUniqueId());
         if (match == null || match.isEnded()) {
@@ -373,7 +385,12 @@ public final class MatchManager {
 
         for (int t = 0; t < match.teams().size(); t++) {
             boolean winner = t == winnerTeam;
+            String result = winnerTeam < 0 ? "D" : (winner ? "W" : "L");
+            String opponents = opposingNames(match, t);
+            String score = match.teams().size() == 2 && match.firstTo() > 1
+                    ? match.roundWins(0) + "-" + match.roundWins(1) : "";
             for (UUID id : match.teams().get(t)) {
+                plugin.stats().addHistory(id, match.kit().display(), result, opponents, score);
                 if (winner) {
                     plugin.stats().addWin(id);
                 } else {
