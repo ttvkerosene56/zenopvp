@@ -66,9 +66,6 @@ public final class ArenaManager {
             return;
         }
         World world = Bukkit.getWorlds().get(0);
-        registerAuto(world, "Auto Normal", ArenaType.NORMAL, 0);
-        registerAuto(world, "Auto Terrain", ArenaType.TERRAIN, 1);
-        plugin.getLogger().info("Built-in arena maps registered (normal + terrain) — no setup needed.");
         ensureSchematicTemplates(world);
     }
 
@@ -99,7 +96,7 @@ public final class ArenaManager {
             }
         }
         YamlConfiguration cfg = YamlConfiguration.loadConfiguration(cfgFile);
-        int index = 2;
+        int index = 0;
         for (File file : files) {
             String name = file.getName().substring(0, file.getName().length() - 6);
             if (templates.containsKey(name.toLowerCase(Locale.ROOT))) {
@@ -170,29 +167,6 @@ public final class ArenaManager {
                 minX, groundY, minZ, maxX, groundY + schem.height() - 1, maxZ, a, b, schem));
         plugin.getLogger().info("Registered schematic arena '" + name + "' (" + type.display()
                 + ", " + sizeX + "x" + schem.height() + "x" + sizeZ + ").");
-    }
-
-    private void registerAuto(World world, String name, ArenaType type, int index) {
-        boolean terrain = type == ArenaType.TERRAIN;
-        int baseX = AUTO_BASE_X + index * AUTO_SPACING;
-        int baseZ = AUTO_BASE_Z + index * AUTO_SPACING;
-        int west = terrain ? 25 : 8;
-        int east = terrain ? 24 : 8;
-        int height = terrain ? TERRAIN_ROOF_HEIGHT : 14;
-        int minX = baseX - west;
-        int maxX = baseX + east;
-        int minZ = baseZ - west;
-        int maxZ = baseZ + east;
-        int natural = world.getHighestBlockYAt(baseX + 80, baseZ + 80);
-        int centerProbe = world.getHighestBlockYAt(baseX, baseZ);
-        if (centerProbe > natural) {
-            clearLegacyAuto(world, baseX, baseZ, natural + 1, centerProbe + 10);
-        }
-        int groundY = world.getHighestBlockYAt(baseX, baseZ);
-        Location a = new Location(world, minX + 2.5, groundY + 1, baseZ + 0.5, -90f, 0f);
-        Location b = new Location(world, maxX - 1.5, groundY + 1, baseZ + 0.5, 90f, 0f);
-        templates.put(name.toLowerCase(), new ArenaTemplate(name, type, world.getName(),
-                minX, groundY, minZ, maxX, groundY + height, maxZ, a, b));
     }
 
     private void clearLegacyAuto(World world, int baseX, int baseZ, int fromY, int toY) {

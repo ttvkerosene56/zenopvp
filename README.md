@@ -14,6 +14,7 @@ PvP practice plugin for **Paper 1.21.11** (Java 21). Produces `ZenoPvP.jar`.
 - Per-type shells: **Normal** maps get short spruce/cobble walls with two random ground varieties (sand/sandstone or grass/dirt), **Terrain** maps get a 50x50 grass box with a warped dirt/coarse-dirt rim, solid walls only ~15 blocks tall (so they don't block your view) and an invisible barrier shell rising to a roof 50 blocks up — full mace height without escape routes
 - Unbreakable 2-block-thick walls, 3-block barrier roof, bedrock floor — no pearl glitches
 - Kits are bound to arena types; a kit with no matching template shows as *Temporarily disabled*
+- Schematic arenas (`plugins/ZenoPvP/schematics/*.schem`) are pasted exactly as built — every block is breakable and the map resets after each match
 
 ### Kits
 - Queue menu with all gamemode icons; click a gamemode to join/leave its queue (multi-queue supported), music disc toggles Normal / Subtiers pages
@@ -70,7 +71,7 @@ The finished plugin appears at `target/ZenoPvP.jar`. No extra configuration is n
 1. **Set the lobby spawn:** stand where players should arrive and run `/zenopvp setlobby`
 2. **Protect the spawn region:** stand at two opposite corners of the lobby and run `/zenopvp lobbypos1` then `/zenopvp lobbypos2`
 3. **Back up the lobby** so you can undo grief later: `/zenopvp lobbybackup`
-4. **Nothing to do for arenas:** two built-in maps (one **Normal**, one **Terrain**) are generated automatically at every server start, complete with bedrock floor, walls and barrier roof, and spawns on opposite sides. Matches duplicate a fresh copy per game. If you ever want a custom map instead, you can still mark corners with `/zenopvp pos1` / `/zenopvp pos2`, spawns with `/zenopvp spawn a` / `/zenopvp spawn b`, and run `/zenopvp createtemplate <name> <normal|terrain>`
+4. **Nothing to do for arenas:** built-in schematic maps (`pvparena` — **Normal**, `crystalarena` — **Terrain**) load automatically at every server start, complete with their shells and auto-placed spawns on opposite sides. Matches duplicate a fresh copy per game. To add your own, drop any Sponge `.schem` into `plugins/ZenoPvP/schematics/`, list its type in `schematics.yml`, and restart. You can also build a template by hand: mark corners with `/zenopvp pos1` / `/zenopvp pos2`, spawns with `/zenopvp spawn a` / `/zenopvp spawn b`, and run `/zenopvp createtemplate <name> <normal|terrain>`
 5. **Create kits:** `/zenopvp createkit <name> <normal|subtiers|customs> [icon material]` — the category decides which queue page the kit shows on (**Normal**, **SubTiers**, or **Kero's Customs**). Change the map it uses with `/zenopvp kitarena <kit> <normal|terrain>` and re-set its icon by holding an item and running `/zenopvp kiticon <kit>`. Then use the in-game kit editor item in the lobby to fill its loadout
 6. **Optional — VIPs:** `/zenopvp vip <player>` to grant cosmetics
 
