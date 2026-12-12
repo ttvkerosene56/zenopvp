@@ -1,5 +1,9 @@
 # ZenoPvP
 
+<p align="center">
+  <img src="logo.jpg" alt="ZenoPvP logo" width="320" />
+</p>
+
 PvP practice plugin for **Paper 1.21.11** (Java 21). Produces `ZenoPvP.jar`.
 
 ## Features
