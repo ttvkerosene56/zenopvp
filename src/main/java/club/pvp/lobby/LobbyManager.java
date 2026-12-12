@@ -17,8 +17,13 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.scheduler.BukkitRunnable;
 
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,6 +31,7 @@ public final class LobbyManager {
 
     private static final String BACKUP_FILE = "lobbybackup.yml";
     private static final int RESTORE_BLOCKS_PER_TICK = 5000;
+    private static final long MAX_SNAPSHOT_BLOCKS = 2_000_000L;
 
     private final ZenoPvPPlugin plugin;
     private Location lobbySpawn;
@@ -92,25 +98,41 @@ public final class LobbyManager {
                     Math.max(lobbyPos1.getBlockY(), lobbyPos2.getBlockY()));
             int minZ = Math.min(lobbyPos1.getBlockZ(), lobbyPos2.getBlockZ());
             int maxZ = Math.max(lobbyPos1.getBlockZ(), lobbyPos2.getBlockZ());
-            List<String> entries = new ArrayList<>();
-            for (int x = minX; x <= maxX; x++) {
-                for (int y = minY; y <= maxY; y++) {
-                    for (int z = minZ; z <= maxZ; z++) {
-                        Block block = world.getBlockAt(x, y, z);
-                        entries.add(x + ":" + y + ":" + z + ":" + block.getBlockData().getAsString());
+            long volume = (long) (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
+            if (volume > MAX_SNAPSHOT_BLOCKS) {
+                plugin.getLogger().warning("[zpvp] lobbybackup refused: region is " + volume
+                        + " blocks (limit " + MAX_SNAPSHOT_BLOCKS + "). Re-select a smaller region"
+                        + " with /zpvp lobbypos1 and /zpvp lobbypos2.");
+                return -5;
+            }
+            File tmp = new File(plugin.getDataFolder(), BACKUP_FILE + ".tmp");
+            File file = new File(plugin.getDataFolder(), BACKUP_FILE);
+            long count = 0;
+            try (BufferedWriter writer = Files.newBufferedWriter(tmp.toPath(), StandardCharsets.UTF_8)) {
+                writer.write("world " + world.getName());
+                writer.newLine();
+                for (int x = minX; x <= maxX; x++) {
+                    for (int y = minY; y <= maxY; y++) {
+                        for (int z = minZ; z <= maxZ; z++) {
+                            Block block = world.getBlockAt(x, y, z);
+                            writer.write(x + ":" + y + ":" + z + ":" + block.getBlockData().getAsString());
+                            writer.newLine();
+                            count++;
+                        }
                     }
                 }
+            } catch (IOException e) {
+                plugin.getLogger().severe("Could not save lobby snapshot: " + e.getMessage());
+                tmp.delete();
+                return -1;
             }
-            YamlConfiguration cfg = new YamlConfiguration();
-            cfg.set("world", world.getName());
-            cfg.set("blocks", entries);
             try {
-                cfg.save(new File(plugin.getDataFolder(), BACKUP_FILE));
+                Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
             } catch (IOException e) {
                 plugin.getLogger().severe("Could not save lobby snapshot: " + e.getMessage());
                 return -1;
             }
-            return entries.size();
+            return (int) Math.min(count, Integer.MAX_VALUE);
         } catch (Throwable t) {
             plugin.getLogger().log(java.util.logging.Level.SEVERE,
                     "[zpvp] lobbybackup failed while scanning the region — full cause below", t);
@@ -126,6 +148,31 @@ public final class LobbyManager {
         if (!file.exists()) {
             return -1;
         }
+        try {
+            BufferedReader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8);
+            String first = reader.readLine();
+            if (first == null) {
+                closeQuietly(reader);
+                return 0;
+            }
+            if (first.startsWith("world:")) {
+                closeQuietly(reader);
+                return restoreLegacy(file, reporter);
+            }
+            World world = Bukkit.getWorld(first.substring("world".length()).trim());
+            if (world == null) {
+                closeQuietly(reader);
+                return -2;
+            }
+            startStreamRestore(reader, world, reporter);
+            return -4;
+        } catch (IOException e) {
+            plugin.getLogger().severe("[zpvp] Could not read lobby snapshot: " + e.getMessage());
+            return -1;
+        }
+    }
+
+    private int restoreLegacy(File file, CommandSender reporter) {
         YamlConfiguration cfg;
         try {
             cfg = YamlConfiguration.loadConfiguration(file);
@@ -175,6 +222,56 @@ public final class LobbyManager {
             }
         }.runTaskTimer(plugin, 1L, 1L);
         return entries.size();
+    }
+
+    private void startStreamRestore(BufferedReader reader, World world, CommandSender reporter) {
+        restoring = true;
+        new BukkitRunnable() {
+            int restored = 0;
+
+            @Override
+            public void run() {
+                try {
+                    int budget = RESTORE_BLOCKS_PER_TICK;
+                    while (budget-- > 0) {
+                        String line = reader.readLine();
+                        if (line == null) {
+                            cancel();
+                            restoring = false;
+                            closeQuietly(reader);
+                            Msg.send(reporter, "§aLobby restored (§e" + restored + "§a blocks).");
+                            plugin.getLogger().info("Lobby restore finished: " + restored + " blocks.");
+                            return;
+                        }
+                        String[] parts = line.split(":", 4);
+                        if (parts.length < 4) {
+                            continue;
+                        }
+                        try {
+                            int x = Integer.parseInt(parts[0]);
+                            int y = Integer.parseInt(parts[1]);
+                            int z = Integer.parseInt(parts[2]);
+                            world.getBlockAt(x, y, z).setBlockData(Bukkit.createBlockData(parts[3]));
+                            restored++;
+                        } catch (RuntimeException e) {
+                            plugin.getLogger().warning("Skipped bad lobby snapshot entry: " + line);
+                        }
+                    }
+                } catch (IOException e) {
+                    cancel();
+                    restoring = false;
+                    closeQuietly(reader);
+                    plugin.getLogger().severe("[zpvp] Lobby restore failed: " + e.getMessage());
+                }
+            }
+        }.runTaskTimer(plugin, 1L, 1L);
+    }
+
+    private static void closeQuietly(BufferedReader reader) {
+        try {
+            reader.close();
+        } catch (IOException ignored) {
+        }
     }
 
     public boolean regionSet() {

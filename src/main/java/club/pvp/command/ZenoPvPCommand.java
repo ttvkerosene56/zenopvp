@@ -91,6 +91,9 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                 int blocks = plugin.lobby().saveSnapshot();
                 if (blocks >= 0) {
                     Msg.send(sender, "§aLobby snapshot saved (§e" + blocks + "§a blocks).");
+                } else if (blocks == -5) {
+                    Msg.send(sender, "§cLobby region is too big to snapshot (max §e2,000,000§c blocks)."
+                            + " Re-select a smaller area with §e/zpvp lobbypos1§c and §e/zpvp lobbypos2§c.");
                 } else {
                     Msg.send(sender, "§cCould not save snapshot. Set the region first with §e/zpvp lobbypos1§c and §e/zpvp lobbypos2§c.");
                 }
@@ -103,6 +106,8 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                     Msg.send(sender, "§cThe world from the snapshot is not loaded.");
                 } else if (result == -3) {
                     Msg.send(sender, "§cA restore is already in progress.");
+                } else if (result == -4) {
+                    Msg.send(sender, "§aRestoring lobby snapshot...");
                 } else {
                     Msg.send(sender, "§aRestoring §e" + result + "§a blocks...");
                 }
