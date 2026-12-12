@@ -37,6 +37,10 @@ public final class LobbyListener implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
+        if (plugin.matches().get(player.getUniqueId()) == null
+                && player.getWalkSpeed() < 0.2f) {
+            player.setWalkSpeed(0.2f);
+        }
         if (plugin.lobby().isLobbySet()) {
             plugin.lobby().toLobby(player);
         }

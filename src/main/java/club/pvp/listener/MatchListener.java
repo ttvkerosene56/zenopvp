@@ -101,7 +101,8 @@ public final class MatchListener implements Listener {
         if (plugin.matches().get(player.getUniqueId()) != null) {
             return;
         }
-        if (plugin.lobby().isLobbyWorld(player.getWorld()) && player.getLocation().getY() < 0) {
+        if (plugin.lobby().isLobbyWorld(player.getWorld())
+                && player.getLocation().getY() < player.getWorld().getMinHeight()) {
             plugin.lobby().toLobby(player);
         }
     }
