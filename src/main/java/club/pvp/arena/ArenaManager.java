@@ -110,8 +110,6 @@ public final class ArenaManager {
         int slot = allocateSlot();
         int dx = slot * SLOT_STRIDE;
         World world = template.world();
-        copy(world, template.minX(), template.minY(), template.minZ(),
-                template.maxX(), template.maxY(), template.maxZ(), dx, 0, 0);
         buildShell(world, template, dx, 0, 0);
         ArenaInstance instance = new ArenaInstance(template, slot, dx, 0, 0);
         active.add(instance);
@@ -148,6 +146,13 @@ public final class ArenaManager {
                                 .setBlockData(wallMaterial(t, x + dx, y - t.minY(), z + dz), false);
                     }
                 } else {
+                    for (int y = t.minY(); y <= t.maxY(); y++) {
+                        world.getBlockAt(x + dx, y + dy, z + dz).setBlockData(
+                                y == t.minY()
+                                        ? groundMaterial(t, variety, x + dx, y, z + dz)
+                                        : Material.AIR.createBlockData(),
+                                false);
+                    }
                     if (terrain && (x < t.minX() || x > t.maxX() || z < t.minZ() || z > t.maxZ())
                             && rimCell(t, x + dx, z + dz)) {
                         Material rim = hash(x + dx, 1, z + dz) % 3 == 0
@@ -178,7 +183,7 @@ public final class ArenaManager {
     }
 
     private BlockData groundMaterial(ArenaTemplate t, int variety, int x, int y, int z) {
-        int depth = t.minY() - 1 - y;
+        int depth = t.minY() - y;
         if (t.type() == ArenaType.TERRAIN) {
             if (depth == 0) {
                 return Material.GRASS_BLOCK.createBlockData();
