@@ -72,6 +72,91 @@ public final class MatchManager {
         return byPlayer.get(player);
     }
 
+    public List<String> spectateTargets(Player viewer) {
+        List<String> names = new ArrayList<>();
+        for (Match match : matches) {
+            if (match.isEnded() || match.spectators().contains(viewer.getUniqueId())) {
+                continue;
+            }
+            for (List<UUID> team : match.teams()) {
+                for (UUID id : team) {
+                    Player p = Bukkit.getPlayer(id);
+                    if (p != null && p.isOnline() && !p.equals(viewer)) {
+                        names.add(p.getName());
+                    }
+                }
+            }
+        }
+        return names;
+    }
+
+    public void spectate(Player viewer, String targetName) {
+        UUID vid = viewer.getUniqueId();
+        if (byPlayer.containsKey(vid) || pending.contains(vid)) {
+            Msg.send(viewer, "§cYou cannot spectate while in a match or queue.");
+            return;
+        }
+        Match target = null;
+        Player targetPlayer = null;
+        for (Match match : matches) {
+            if (match.isEnded() || match.spectators().contains(vid)) {
+                continue;
+            }
+            for (List<UUID> team : match.teams()) {
+                for (UUID id : team) {
+                    Player p = Bukkit.getPlayer(id);
+                    if (p != null && p.isOnline() && p.getName().equalsIgnoreCase(targetName)) {
+                        target = match;
+                        targetPlayer = p;
+                    }
+                }
+            }
+        }
+        if (target == null || targetPlayer == null) {
+            Msg.send(viewer, "§cThat player is not in a match.");
+            return;
+        }
+        for (Match match : matches) {
+            match.spectators().remove(vid);
+        }
+        target.spectators().add(vid);
+        target.returnTo().put(vid,
+                plugin.lobby().isLobbySet() ? plugin.lobby().lobbySpawn() : viewer.getLocation());
+        viewer.closeInventory();
+        viewer.setGameMode(GameMode.SPECTATOR);
+        viewer.teleport(targetPlayer);
+        Msg.send(viewer, "§7Spectating §e" + targetPlayer.getName() + "§7. "
+                + "You will be returned to the lobby when the match ends.");
+    }
+
+    private void releaseSpectators(Match match) {
+        for (UUID sid : match.spectators()) {
+            Player sp = Bukkit.getPlayer(sid);
+            if (sp == null || !sp.isOnline()) {
+                continue;
+            }
+            sp.setGameMode(GameMode.SURVIVAL);
+            sp.setWalkSpeed(0.2f);
+            sp.getInventory().clear();
+            sp.getInventory().setArmorContents(null);
+            for (PotionEffect effect : sp.getActivePotionEffects()) {
+                sp.removePotionEffect(effect.getType());
+            }
+            sp.setFireTicks(0);
+            sp.setExp(0);
+            sp.setLevel(0);
+            sp.setTotalExperience(0);
+            sp.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
+            Location back = match.returnTo().get(sid);
+            if (back != null) {
+                sp.teleport(back);
+            }
+            plugin.lobby().giveLobbyItems(sp);
+            Msg.send(sp, "§7The match you were watching ended.");
+        }
+        match.spectators().clear();
+    }
+
     public boolean startMatch(List<UUID> teamA, List<UUID> teamB, Kit kit) {
         List<List<UUID>> teams = new ArrayList<>();
         teams.add(teamA);
@@ -437,6 +522,12 @@ public final class MatchManager {
         }
     }
 
+    public void onSpectatorQuit(Player player) {
+        for (Match match : matches) {
+            match.spectators().remove(player.getUniqueId());
+        }
+    }
+
     public void end(Match match, int winnerTeam) {
         if (match.isEnded()) {
             return;
@@ -446,6 +537,7 @@ public final class MatchManager {
             byPlayer.remove(id);
         }
         matches.remove(match);
+        releaseSpectators(match);
 
         for (int t = 0; t < match.teams().size(); t++) {
             boolean winner = t == winnerTeam;
@@ -537,10 +629,15 @@ public final class MatchManager {
         p.setExp(0);
         p.setLevel(0);
         p.setTotalExperience(0);
+        p.setHealth(p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue());
+        p.setFoodLevel(20);
+        p.setSaturation(20);
         p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
         Location back = match.returnTo().get(p.getUniqueId());
         if (back != null) {
-            p.teleport(back);
+            if (!p.spawnAt(back)) {
+                p.teleport(back);
+            }
         }
         plugin.lobby().giveLobbyItems(p);
     }

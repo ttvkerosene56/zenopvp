@@ -19,6 +19,7 @@ import club.pvp.lobby.LobbyManager;
 import club.pvp.listener.MatchListener;
 import club.pvp.match.MatchManager;
 import club.pvp.command.PartyCommand;
+import club.pvp.command.SpectateCommand;
 import club.pvp.command.TournamentCommand;
 import club.pvp.party.PartyListener;
 import club.pvp.party.PartyManager;
@@ -133,6 +134,11 @@ public final class ZenoPvPPlugin extends JavaPlugin {
         tcmd.setTabCompleter(tournamentCommand);
 
         getCommand("discord").setExecutor(new DiscordCommand());
+
+        PluginCommand scmd = getCommand("spectate");
+        SpectateCommand spectateCommand = new SpectateCommand(this);
+        scmd.setExecutor(spectateCommand);
+        scmd.setTabCompleter(spectateCommand);
         getServer().getPluginManager().registerEvents(new AdvancementListener(), this);
 
         getLogger().info("Enabled with " + arenaManager.templates().size() + " arena template(s) and "

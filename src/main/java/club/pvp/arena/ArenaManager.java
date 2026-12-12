@@ -39,6 +39,13 @@ public final class ArenaManager {
     private static final int NORMAL_GROUND_DEPTH = 15;
     private static final int TERRAIN_GROUND_DEPTH = 24;
     private static final int TERRAIN_SPAWN_OFFSET = 10;
+    public static final int TERRAIN_MAP_SIZE = 80;
+    private static final int TERRAIN_MAP_STONE = 74;
+    private static final int TERRAIN_MAP_DIRT = 4;
+    private static final int TERRAIN_MAP_WALL_HEIGHT = 10;
+    private static final int TERRAIN_MAP_BARRIER_HEIGHT = 60;
+    private static final int TERRAIN_MAP_GRASS_OFFSET = TERRAIN_MAP_STONE + TERRAIN_MAP_DIRT + 1;
+    private static final String TERRAIN_MAP_NAME = "crystalarena";
     private static final int AUTO_BASE_X = 100000;
     private static final int AUTO_BASE_Z = 0;
     private static final int AUTO_SPACING = 1000;
@@ -81,7 +88,7 @@ public final class ArenaManager {
     }
 
     private void ensureSchematicTemplates(World world) {
-        for (String resource : List.of("pvparena.schem", "crystalarena.schem")) {
+        for (String resource : List.of("pvparena.schem")) {
             File target = new File(new File(plugin.getDataFolder(), "schematics"), resource);
             if (!target.exists()) {
                 try {
@@ -99,7 +106,6 @@ public final class ArenaManager {
         if (!cfgFile.exists()) {
             YamlConfiguration defaults = new YamlConfiguration();
             defaults.set("pvparena", "normal");
-            defaults.set("crystalarena", "terrain");
             try {
                 defaults.save(cfgFile);
             } catch (IOException e) {
@@ -111,6 +117,9 @@ public final class ArenaManager {
         for (File file : files) {
             String name = file.getName().substring(0, file.getName().length() - 6);
             if (templates.containsKey(name.toLowerCase(Locale.ROOT))) {
+                continue;
+            }
+            if (name.equalsIgnoreCase(TERRAIN_MAP_NAME)) {
                 continue;
             }
             ArenaType type = ArenaType.parse(cfg.getString(name, "normal"));
@@ -138,6 +147,13 @@ public final class ArenaManager {
             }
             registerSchematic(world, name, type, index++, schem, placement);
         }
+        MapPlacement terrainPlacement = null;
+        if (cfg.isConfigurationSection(TERRAIN_MAP_NAME)) {
+            ConfigurationSection s = cfg.getConfigurationSection(TERRAIN_MAP_NAME);
+            terrainPlacement = mergePlacement(null, parseTriple(s.getString("center")),
+                    parseTriple(s.getString("spawnA")), parseTriple(s.getString("spawnB")));
+        }
+        registerTerrainMap(world, index, terrainPlacement);
     }
 
     private static MapPlacement mergePlacement(MapPlacement base, int[] center, int[] a, int[] b) {
@@ -255,6 +271,120 @@ public final class ArenaManager {
                 minX, groundY, minZ, maxX, groundY + schem.height() - 1, maxZ, a, b, schem));
         plugin.getLogger().info("Registered schematic arena '" + name + "' (" + type.display()
                 + ", " + sizeX + "x" + schem.height() + "x" + sizeZ + ").");
+    }
+
+    private void registerTerrainMap(World world, int index, MapPlacement placement) {
+        int autoX = AUTO_BASE_X + index * AUTO_SPACING;
+        int autoZ = AUTO_BASE_Z + index * AUTO_SPACING;
+        int worldFloor = world.getMinHeight();
+        int grassY = worldFloor + TERRAIN_MAP_GRASS_OFFSET;
+        int minX = autoX - TERRAIN_MAP_SIZE / 2;
+        int minZ = autoZ - TERRAIN_MAP_SIZE / 2;
+        if (placement != null && placement.center() != null) {
+            grassY = Math.max(placement.center()[1], worldFloor + TERRAIN_MAP_GRASS_OFFSET);
+            minX = placement.center()[0] - TERRAIN_MAP_SIZE / 2;
+            minZ = placement.center()[2] - TERRAIN_MAP_SIZE / 2;
+        }
+        int maxX = minX + TERRAIN_MAP_SIZE - 1;
+        int maxZ = minZ + TERRAIN_MAP_SIZE - 1;
+        Location a;
+        Location b;
+        if (placement != null && placement.spawnA() != null && placement.spawnB() != null) {
+            a = new Location(world, placement.spawnA()[0], placement.spawnA()[1], placement.spawnA()[2]);
+            b = new Location(world, placement.spawnB()[0], placement.spawnB()[1], placement.spawnB()[2]);
+        } else {
+            double centerX = minX + (TERRAIN_MAP_SIZE - 1) / 2.0;
+            double centerZ = minZ + (TERRAIN_MAP_SIZE - 1) / 2.0;
+            a = new Location(world, centerX + TERRAIN_SPAWN_OFFSET - 0.5, grassY,
+                    centerZ - TERRAIN_SPAWN_OFFSET - 0.5);
+            b = new Location(world, centerX - TERRAIN_SPAWN_OFFSET - 0.5, grassY,
+                    centerZ + TERRAIN_SPAWN_OFFSET - 0.5);
+        }
+        templates.put(TERRAIN_MAP_NAME, new ArenaTemplate(TERRAIN_MAP_NAME, ArenaType.TERRAIN,
+                world.getName(), minX, grassY - TERRAIN_MAP_GRASS_OFFSET, minZ,
+                maxX, terrainMapRoofBase(grassY) + ROOF_THICKNESS - 1, maxZ, a, b));
+        plugin.getLogger().info("Registered generated terrain arena '" + TERRAIN_MAP_NAME + "' ("
+                + TERRAIN_MAP_SIZE + "x" + TERRAIN_MAP_SIZE + ", grass at y=" + grassY + ").");
+    }
+
+    private boolean isGeneratedTerrain(ArenaTemplate t) {
+        return t.schematic() == null && t.type() == ArenaType.TERRAIN
+                && t.name().equalsIgnoreCase(TERRAIN_MAP_NAME);
+    }
+
+    private int terrainMapGrassY(ArenaTemplate t) {
+        return t.minY() + TERRAIN_MAP_GRASS_OFFSET;
+    }
+
+    private int terrainMapWallTop(ArenaTemplate t) {
+        return terrainMapGrassY(t) + TERRAIN_MAP_WALL_HEIGHT;
+    }
+
+    private int terrainMapRoofBase(ArenaTemplate t) {
+        return terrainMapWallTop(t) + TERRAIN_MAP_BARRIER_HEIGHT;
+    }
+
+    private int terrainMapRoofBase(int grassY) {
+        return grassY + TERRAIN_MAP_WALL_HEIGHT + TERRAIN_MAP_BARRIER_HEIGHT;
+    }
+
+    private void buildTerrainMap(World world, ArenaTemplate t, int dx, int dy, int dz) {
+        int base = t.minY();
+        int grassY = terrainMapGrassY(t);
+        int wallTop = terrainMapWallTop(t);
+        int roofBase = terrainMapRoofBase(t);
+        int inner = 2;
+        for (int x = t.minX(); x <= t.maxX(); x++) {
+            for (int z = t.minZ(); z <= t.maxZ(); z++) {
+                boolean edge = x == t.minX() || x == t.maxX() || z == t.minZ() || z == t.maxZ();
+                boolean ring = x <= t.minX() + inner || x >= t.maxX() - inner
+                        || z <= t.minZ() + inner || z >= t.maxZ() - inner;
+                for (int y = base; y < grassY; y++) {
+                    Material m;
+                    if (y == base || edge) {
+                        m = Material.BEDROCK;
+                    } else {
+                        m = grassY - y <= TERRAIN_MAP_DIRT ? Material.DIRT : Material.STONE;
+                    }
+                    world.getBlockAt(x + dx, y + dy, z + dz).setBlockData(m.createBlockData(), false);
+                }
+                world.getBlockAt(x + dx, grassY + dy, z + dz).setBlockData(
+                        (edge ? Material.BEDROCK : Material.GRASS_BLOCK).createBlockData(), false);
+                for (int y = grassY + 1; y <= roofBase - 1; y++) {
+                    if (!ring) {
+                        continue;
+                    }
+                    BlockData data = y <= wallTop
+                            ? wallMaterial(t, x + dx, y - grassY, z + dz)
+                            : Material.BARRIER.createBlockData();
+                    world.getBlockAt(x + dx, y + dy, z + dz).setBlockData(data, false);
+                }
+            }
+        }
+        for (int x = t.minX() - 2; x <= t.maxX() + 2; x++) {
+            for (int z = t.minZ() - 2; z <= t.maxZ() + 2; z++) {
+                for (int y = 0; y < ROOF_THICKNESS; y++) {
+                    world.getBlockAt(x + dx, roofBase + y + dy, z + dz)
+                            .setBlockData(Material.BARRIER.createBlockData(), false);
+                }
+            }
+        }
+    }
+
+    private boolean isProtectedTerrainMap(ArenaTemplate t, int x, int y, int z) {
+        int roofBase = terrainMapRoofBase(t);
+        if (y >= roofBase && y < roofBase + ROOF_THICKNESS) {
+            return x >= t.minX() - 2 && x <= t.maxX() + 2 && z >= t.minZ() - 2 && z <= t.maxZ() + 2;
+        }
+        if (x < t.minX() || x > t.maxX() || z < t.minZ() || z > t.maxZ()) {
+            return false;
+        }
+        if (y == t.minY()) {
+            return true;
+        }
+        boolean ring = x <= t.minX() + 2 || x >= t.maxX() - 2
+                || z <= t.minZ() + 2 || z >= t.maxZ() - 2;
+        return ring && y > t.minY() && y < roofBase;
     }
 
     private int[] terrainSpawnSpot(Schematic schem, int wantX, int wantZ, int minX, int minZ,
@@ -395,6 +525,10 @@ public final class ArenaManager {
     }
 
     private void buildShell(World world, ArenaTemplate t, int dx, int dy, int dz) {
+        if (isGeneratedTerrain(t)) {
+            buildTerrainMap(world, t, dx, dy, dz);
+            return;
+        }
         if (t.schematic() != null) {
             Schematic schem = t.schematic();
             int drop = floorDrop(t);
@@ -553,6 +687,9 @@ public final class ArenaManager {
     }
 
     private int roofBase(ArenaTemplate t) {
+        if (isGeneratedTerrain(t)) {
+            return terrainMapRoofBase(t);
+        }
         if (t.schematic() != null) {
             if (t.type() == ArenaType.TERRAIN) {
                 return t.maxY() + 2;
@@ -567,6 +704,9 @@ public final class ArenaManager {
     }
 
     private int shellTop(ArenaTemplate t) {
+        if (isGeneratedTerrain(t)) {
+            return terrainMapRoofBase(t) + ROOF_THICKNESS;
+        }
         if (t.schematic() != null) {
             return roofBase(t) + ROOF_THICKNESS;
         }
@@ -575,6 +715,9 @@ public final class ArenaManager {
     }
 
     private int bedrockY(ArenaTemplate t) {
+        if (isGeneratedTerrain(t)) {
+            return t.minY();
+        }
         if (t.schematic() != null) {
             return t.minY() - 1 - 2 * floorDrop(t);
         }
@@ -657,12 +800,21 @@ public final class ArenaManager {
     public boolean isProtected(World world, int x, int y, int z) {
         for (ArenaInstance instance : active) {
             ArenaTemplate t = instance.template();
-            if (!world.equals(t.world()) || t.schematic() != null) {
+            if (!world.equals(t.world())) {
                 continue;
             }
             int bx = x - instance.dx();
             int by = y - instance.dy();
             int bz = z - instance.dz();
+            if (isGeneratedTerrain(t)) {
+                if (isProtectedTerrainMap(t, bx, by, bz)) {
+                    return true;
+                }
+                continue;
+            }
+            if (t.schematic() != null) {
+                continue;
+            }
             if (bx < t.minX() - WALL_MARGIN || bx > t.maxX() + WALL_MARGIN
                     || bz < t.minZ() - WALL_MARGIN || bz > t.maxZ() + WALL_MARGIN) {
                 continue;

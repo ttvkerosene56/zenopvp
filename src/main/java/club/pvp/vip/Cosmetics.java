@@ -21,7 +21,7 @@ public final class Cosmetics {
     public record TrimPatternChoice(String name, TrimPattern pattern) {
     }
 
-    public record TrimMaterialChoice(String name, TrimMaterial material) {
+    public record TrimMaterialChoice(String name, TrimMaterial material, Material icon) {
     }
 
     public record ShieldDesign(String name, DyeColor base, Pattern[] patterns) {
@@ -75,17 +75,17 @@ public final class Cosmetics {
             new TrimPatternChoice("Wild", TrimPattern.WILD));
 
     public static final List<TrimMaterialChoice> MATERIALS = List.of(
-            new TrimMaterialChoice("Quartz", TrimMaterial.QUARTZ),
-            new TrimMaterialChoice("Iron", TrimMaterial.IRON),
-            new TrimMaterialChoice("Copper", TrimMaterial.COPPER),
-            new TrimMaterialChoice("Gold", TrimMaterial.GOLD),
-            new TrimMaterialChoice("Emerald", TrimMaterial.EMERALD),
-            new TrimMaterialChoice("Diamond", TrimMaterial.DIAMOND),
-            new TrimMaterialChoice("Lapis", TrimMaterial.LAPIS),
-            new TrimMaterialChoice("Amethyst", TrimMaterial.AMETHYST),
-            new TrimMaterialChoice("Netherite", TrimMaterial.NETHERITE),
-            new TrimMaterialChoice("Redstone", TrimMaterial.REDSTONE),
-            new TrimMaterialChoice("Resin", TrimMaterial.RESIN));
+            new TrimMaterialChoice("Quartz", TrimMaterial.QUARTZ, Material.QUARTZ),
+            new TrimMaterialChoice("Iron", TrimMaterial.IRON, Material.IRON_INGOT),
+            new TrimMaterialChoice("Copper", TrimMaterial.COPPER, Material.COPPER_INGOT),
+            new TrimMaterialChoice("Gold", TrimMaterial.GOLD, Material.GOLD_INGOT),
+            new TrimMaterialChoice("Emerald", TrimMaterial.EMERALD, Material.EMERALD),
+            new TrimMaterialChoice("Diamond", TrimMaterial.DIAMOND, Material.DIAMOND),
+            new TrimMaterialChoice("Lapis", TrimMaterial.LAPIS, Material.LAPIS_LAZULI),
+            new TrimMaterialChoice("Amethyst", TrimMaterial.AMETHYST, Material.AMETHYST_SHARD),
+            new TrimMaterialChoice("Netherite", TrimMaterial.NETHERITE, Material.NETHERITE_INGOT),
+            new TrimMaterialChoice("Redstone", TrimMaterial.REDSTONE, Material.REDSTONE),
+            new TrimMaterialChoice("Resin", TrimMaterial.RESIN, Material.RESIN_CLUMP));
 
     private Cosmetics() {
     }

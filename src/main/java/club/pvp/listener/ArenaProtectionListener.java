@@ -52,7 +52,7 @@ public final class ArenaProtectionListener implements Listener {
         Location loc = event.getBlockPlaced().getLocation().add(0.5, 0, 0.5);
         event.getBlockPlaced().setType(Material.AIR);
         TNTPrimed tnt = loc.getWorld().spawn(loc, TNTPrimed.class);
-        tnt.setFuseTicks(1);
+        tnt.setFuseTicks(80);
     }
 
     @EventHandler(ignoreCancelled = true)

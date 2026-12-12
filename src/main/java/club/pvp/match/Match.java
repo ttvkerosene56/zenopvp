@@ -20,6 +20,7 @@ public final class Match {
     private final Map<UUID, Location> returnTo = new HashMap<>();
     private final Set<UUID> dead = new HashSet<>();
     private final Set<UUID> inactive = new HashSet<>();
+    private final Set<UUID> spectators = new HashSet<>();
     private final int[] roundWins;
     private String aliveLine;
     private String roundLine;
@@ -88,6 +89,10 @@ public final class Match {
 
     public Map<UUID, Location> returnTo() {
         return returnTo;
+    }
+
+    public Set<UUID> spectators() {
+        return spectators;
     }
 
     public boolean isCountingDown() {

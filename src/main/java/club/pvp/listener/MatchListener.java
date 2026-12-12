@@ -65,6 +65,7 @@ public final class MatchListener implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         plugin.matches().onQuit(event.getPlayer());
+        plugin.matches().onSpectatorQuit(event.getPlayer());
         plugin.queues().leaveAll(event.getPlayer().getUniqueId());
     }
 
