@@ -21,7 +21,7 @@ import java.util.Locale;
 public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> ADMIN = List.of("setlobby", "lobbypos1", "lobbypos2", "lobbybackup", "lobbyrestore",
-            "pos1", "pos2", "spawn", "createtemplate", "createkit", "kitarena", "kiticon", "templates", "kits",
+            "pos1", "pos2", "spawn", "createtemplate", "createkit", "savekit", "kitarena", "kiticon", "templates", "kits",
             "instances", "vip", "unvip", "tester", "untester");
 
     private final ZenoPvPPlugin plugin;
@@ -189,7 +189,39 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                 plugin.kits().create(kitName, icon, ArenaType.NORMAL, category);
                 Msg.send(sender, "§aKit §e" + kitName + "§a created in §e" + category.display()
                         + "§a. Arena: §e" + plugin.kits().get(kitName).arenaType().display()
-                        + "§a (change with /zpvp kitarena). Use the kit editor to set its contents.");
+                        + "§a (change with /zpvp kitarena). Gear up and run /zpvp savekit " + kitName + " to set its contents.");
+            }
+            case "savekit" -> {
+                if (player == null) {
+                    Msg.send(sender, "§cIn-game only.");
+                    return;
+                }
+                if (args.length < 2) {
+                    Msg.send(sender, "§cUsage: /zpvp savekit <kit> — saves your current inventory, armor and offhand as the kit for everyone");
+                    return;
+                }
+                Kit kit = plugin.kits().get(args[1]);
+                if (kit == null) {
+                    Msg.send(sender, "§cUnknown kit. Create it first with /zpvp createkit.");
+                    return;
+                }
+                org.bukkit.inventory.ItemStack[] storage = player.getInventory().getStorageContents();
+                org.bukkit.inventory.ItemStack[] contents = new org.bukkit.inventory.ItemStack[storage.length];
+                for (int i = 0; i < storage.length; i++) {
+                    contents[i] = storage[i] == null || storage[i].getType().isAir() ? null : storage[i].clone();
+                }
+                org.bukkit.inventory.ItemStack[] armor = player.getInventory().getArmorContents();
+                for (int i = 0; i < armor.length; i++) {
+                    armor[i] = armor[i] == null || armor[i].getType().isAir() ? null : armor[i].clone();
+                }
+                org.bukkit.inventory.ItemStack offhand = player.getInventory().getItemInOffHand();
+                kit.setContents(contents);
+                kit.setArmor(armor);
+                kit.setOffhand(offhand == null || offhand.getType().isAir() ? null : offhand.clone());
+                plugin.kits().saveAll();
+                plugin.playerKits().resetAllForKit(kit.name());
+                Msg.send(sender, "§aKit §e" + kit.name() + "§a saved for everyone from your inventory."
+                        + " Everyone's personal layouts for it were reset.");
             }
             case "kitarena" -> {
                 if (args.length < 3) {
@@ -331,6 +363,7 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
             }
             default -> Msg.send(sender, "§7Admin: setlobby, lobbypos1, lobbypos2, lobbybackup, lobbyrestore, "
                     + "pos1, pos2, spawn <a|b>, createtemplate <name> <type>, createkit <name> <category> [icon], "
+                    + "savekit <kit>, "
                     + "kitarena <kit> <type>, kiticon <kit>, kits, templates, instances, vip <player>, unvip <player>, "
                     + "tester <player>, untester <player>");
         }
@@ -362,7 +395,8 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                     .filter(s -> s.startsWith(args[2].toLowerCase(Locale.ROOT))).toList();
         }
         if (args.length == 3 && (args[0].equalsIgnoreCase("kitarena")
-                || args[0].equalsIgnoreCase("kiticon"))) {
+                || args[0].equalsIgnoreCase("kiticon")
+                || args[0].equalsIgnoreCase("savekit"))) {
             return plugin.kits().kits().keySet().stream()
                     .filter(s -> s.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
         }

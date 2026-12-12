@@ -73,8 +73,7 @@ public final class KitEditorListener implements Listener {
             page = pageRaw;
         }
         Menu menu = new Menu(6, "§8Kit Editor §7- select a kit");
-        boolean admin = player.hasPermission("zenopvp.admin");
-        String editLore = admin ? "§eClick to edit the global kit" : "§eClick to edit your own loadout";
+        String editLore = "§eClick to edit your own loadout";
         Map<Integer, Kit> bySlot = new HashMap<>();
         Set<Integer> used = new HashSet<>();
         Set<String> placed = new HashSet<>();
@@ -198,13 +197,11 @@ public final class KitEditorListener implements Listener {
             Msg.send(player, "§cYou cannot edit kits right now.");
             return;
         }
-        boolean admin = player.hasPermission("zenopvp.admin");
         KitEditing.begin(player, kit.name());
         giveCatalog(player);
 
         Menu editor = new Menu(6, "§8Kit Editor §7(" + kit.name() + " §7- §e" + kit.arenaType().display() + "§7)", true);
-        ItemStack[] contents = admin ? kit.contents()
-                : plugin.playerKits().contents(player.getUniqueId(), kit);
+        ItemStack[] contents = plugin.playerKits().contents(player.getUniqueId(), kit);
         for (int i = 0; i < CONTENT_SLOTS; i++) {
             if (contents[i] != null) {
                 editor.item(i, contents[i].clone());
@@ -227,17 +224,15 @@ public final class KitEditorListener implements Listener {
         editor.item(CANCEL_SLOT, Items.build(Material.BARRIER, "§c§lCancel",
                 List.of("§7Discard changes"), "editor_cancel", ZenoPvPPlugin.ITEM_KEY));
         editor.item(SAVE_SLOT, Items.build(Material.LIME_DYE, "§a§lSave Kit",
-                List.of(admin ? "§7Save this layout for everyone" : "§7Save your own loadout"),
+                List.of("§7Save your own loadout"),
                 "editor_save", ZenoPvPPlugin.ITEM_KEY));
-        if (!admin) {
-            boolean vip = plugin.ranks().rank(player.getUniqueId()) == Rank.VIP;
-            pendingTrim.put(player.getUniqueId(), vip ? plugin.playerKits().trimIndex(player.getUniqueId(), kit.name()) : -1);
-            pendingShield.put(player.getUniqueId(), vip ? plugin.playerKits().shieldIndex(player.getUniqueId(), kit.name()) : -1);
-            editor.item(TRIM_SLOT, trimButton(player));
-            editor.item(SHIELD_SLOT, shieldButton(player));
-            editor.item(RESET_SLOT, Items.build(Material.RED_WOOL, "§c§lReset to Default",
-                    List.of("§7Go back to the default kit layout"), "editor_reset", ZenoPvPPlugin.ITEM_KEY));
-        }
+        boolean vip = plugin.ranks().rank(player.getUniqueId()) == Rank.VIP;
+        pendingTrim.put(player.getUniqueId(), vip ? plugin.playerKits().trimIndex(player.getUniqueId(), kit.name()) : -1);
+        pendingShield.put(player.getUniqueId(), vip ? plugin.playerKits().shieldIndex(player.getUniqueId(), kit.name()) : -1);
+        editor.item(TRIM_SLOT, trimButton(player));
+        editor.item(SHIELD_SLOT, shieldButton(player));
+        editor.item(RESET_SLOT, Items.build(Material.RED_WOOL, "§c§lReset to Default",
+                List.of("§7Go back to the default kit layout"), "editor_reset", ZenoPvPPlugin.ITEM_KEY));
 
         editor.onClick((event) -> handleEditorClick(player, kit, event));
         editor.open(player);
@@ -265,8 +260,7 @@ public final class KitEditorListener implements Listener {
             saveEditor(player, kit, event);
             return;
         }
-        boolean admin = player.hasPermission("zenopvp.admin");
-        if ((slot == TRIM_SLOT || slot == SHIELD_SLOT) && !admin) {
+        if (slot == TRIM_SLOT || slot == SHIELD_SLOT) {
             event.setCancelled(true);
             if (plugin.ranks().rank(player.getUniqueId()) != Rank.VIP) {
                 Msg.send(player, "§cTrims and shield designs are for §6VIP§c only!");
@@ -287,7 +281,7 @@ public final class KitEditorListener implements Listener {
             event.getInventory().setItem(slot, slot == TRIM_SLOT ? trimButton(player) : shieldButton(player));
             return;
         }
-        if (slot == RESET_SLOT && !admin) {
+        if (slot == RESET_SLOT) {
             event.setCancelled(true);
             player.closeInventory();
             plugin.playerKits().reset(player.getUniqueId(), kit.name());
@@ -303,15 +297,7 @@ public final class KitEditorListener implements Listener {
             return;
         }
         if (slot >= ARMOR_HELMET && slot <= ARMOR_BOOTS) {
-            if (!admin) {
-                event.setCancelled(true);
-                return;
-            }
-            ItemStack moving = event.getCursor();
-            if (event.getClick() == ClickType.LEFT && moving != null && !moving.getType().isAir()
-                    && !matchesPiece(moving.getType(), slot)) {
-                event.setCancelled(true);
-            }
+            event.setCancelled(true);
         }
     }
 
@@ -326,24 +312,15 @@ public final class KitEditorListener implements Listener {
             ItemStack it = event.getInventory().getItem(ARMOR_HELMET + i);
             armor[i] = it == null || FILLER == it.getType() ? null : it.clone();
         }
-        boolean admin = player.hasPermission("zenopvp.admin");
-        if (admin) {
-            kit.setContents(contents);
-            kit.setArmor(armor);
-            plugin.kits().saveAll();
-            plugin.playerKits().resetAllForKit(kit.name());
-        } else {
-            int trim = pendingTrim.getOrDefault(player.getUniqueId(), -1);
-            int shield = pendingShield.getOrDefault(player.getUniqueId(), -1);
-            plugin.playerKits().save(player.getUniqueId(), kit.name(), contents, trim, shield);
-            pendingTrim.remove(player.getUniqueId());
-            pendingShield.remove(player.getUniqueId());
-        }
+        int trim = pendingTrim.getOrDefault(player.getUniqueId(), -1);
+        int shield = pendingShield.getOrDefault(player.getUniqueId(), -1);
+        plugin.playerKits().save(player.getUniqueId(), kit.name(), contents, trim, shield);
+        pendingTrim.remove(player.getUniqueId());
+        pendingShield.remove(player.getUniqueId());
         event.setCursor(null);
         player.closeInventory();
         KitEditing.restore(player);
-        Msg.send(player, admin ? "§aKit §e" + kit.display() + "§a saved for everyone!"
-                : "§aYour §e" + kit.display() + "§a layout was saved!");
+        Msg.send(player, "§aYour §e" + kit.display() + "§a layout was saved!");
         plugin.lobby().giveLobbyItems(player);
     }
 
