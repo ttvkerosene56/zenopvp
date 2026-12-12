@@ -84,7 +84,7 @@ public final class QueueManager {
             return;
         }
         int pageRaw = pageView.getOrDefault(player.getUniqueId(), 0);
-        final int page = ranked && pageRaw == 2 ? 0 : pageRaw;
+        final int page = Math.min(Math.max(pageRaw, 0), 1);
         boolean rankOn = ranked;
         KitManager kits = plugin.kits();
         Menu menu = new Menu(6, ranked ? "§8Ranked Duels" : "§8Queue Duels");
@@ -124,22 +124,6 @@ public final class QueueManager {
             if (used.isEmpty()) {
                 menu.item(0, Items.build(Material.GRAY_DYE, "§7No subtiers yet",
                         List.of("§7Subtier kits will show up here"), null, null));
-            }
-        } else if (page == 2) {
-            Set<Integer> used = new HashSet<>();
-            for (Kit kit : kits.kits().values()) {
-                if (!isCustom(kit)) {
-                    continue;
-                }
-                int slot = freeSlot(used);
-                if (slot < 0) {
-                    break;
-                }
-                menu.item(slot, queueIcon(kits, kit, player, mine, rankOn));
-            }
-            if (used.isEmpty()) {
-                menu.item(0, Items.build(Material.GRAY_DYE, "§d§lKero's Customs — empty",
-                        List.of("§7Custom kits will show up here"), null, null));
             }
         } else {
             Set<Integer> used = new HashSet<>();
@@ -186,10 +170,7 @@ public final class QueueManager {
         menu.onClick((event) -> {
             if (event.getSlot() == 49) {
                 event.setCancelled(true);
-                int next = (page + 1) % 3;
-                if (ranked && next == 2) {
-                    next = 0;
-                }
+                int next = (page + 1) % 2;
                 pageView.put(player.getUniqueId(), next);
                 openQueueMenu(player, ranked);
                 return;
@@ -214,19 +195,13 @@ public final class QueueManager {
             lore.add("§cTemporarily disabled");
         } else {
             if (rankOn) {
-                lore.add("§7Tier is picked by your ELO:");
-                lore.add("§7under §e1500 §7→ §bLT§7, §e1500+ §7→ §bHT");
-                lore.add("§7Your ELO: §e" + plugin.elo().rating(player.getUniqueId(), "cart"));
-                lore.add("§7In queue: §e" + poolQueued(rankedQueue, "cart"));
-                boolean queuedByMe = mine != null && mine.stream().anyMatch(k -> k.equalsIgnoreCase("cart"));
-                lore.add(queuedByMe ? "§cClick to leave this queue" : "§aClick to queue");
+                lore.add(ht ? "§7Tier: §bHT §7(auto)" : "§7Tier: §bLT §7(auto)");
             } else {
-                lore.add(ht ? "§7LT §8| §a§lHT" : "§a§lLT §8| §7HT");
-                lore.add("§eRight-click to switch mode");
-                lore.add("§7In queue: §e" + poolQueued(soloQueue, kit.name()));
-                boolean queuedByMe = mine != null && mine.stream().anyMatch(k -> k.equalsIgnoreCase(kit.name()));
-                lore.add(queuedByMe ? "§cClick to leave this queue" : "§aClick to queue");
+                lore.add("§eRight-click: switch " + (ht ? "HT→LT" : "LT→HT"));
             }
+            boolean queuedByMe = mine != null && mine.stream()
+                    .anyMatch(k -> k.equalsIgnoreCase(rankOn ? "cart" : kit.name()));
+            lore.add(queuedByMe ? "§cClick to leave" : "§aClick to queue");
         }
         meta.setLore(lore);
         icon.setItemMeta(meta);
@@ -242,15 +217,9 @@ public final class QueueManager {
             icon.setItemMeta(meta);
             return icon;
         }
-        List<String> lore = meta.getLore() == null ? new ArrayList<>() : new ArrayList<>(meta.getLore());
         String key = rankOn ? kit.eloKey() : kit.name();
-        lore.add("§7In queue: §e" + poolQueued(rankOn ? rankedQueue : soloQueue, key));
-        if (rankOn) {
-            lore.add("§7Your ELO: §e" + plugin.elo().rating(player.getUniqueId(), key));
-        }
         boolean queuedByMe = mine != null && mine.stream().anyMatch(k -> k.equalsIgnoreCase(key));
-        lore.add(queuedByMe ? "§cClick to leave this queue" : "§aClick to queue");
-        meta.setLore(lore);
+        meta.setLore(List.of(queuedByMe ? "§cClick to leave" : "§aClick to queue"));
         icon.setItemMeta(meta);
         return icon;
     }
@@ -304,17 +273,10 @@ public final class QueueManager {
     private ItemStack discItem(int page) {
         if (page == 1) {
             return Items.build(Material.MUSIC_DISC_CAT, "§b§lSubTiers",
-                    List.of("§7Showing: §bsubtiers",
-                            "§eClick to switch to Kero's Customs"), null, null);
-        }
-        if (page == 2) {
-            return Items.build(Material.MUSIC_DISC_CAT, "§d§lKero's Customs",
-                    List.of("§7Showing: §dcustom kits",
-                            "§eClick to switch to normal gamemodes"), null, null);
+                    List.of("§eClick for normal gamemodes"), null, null);
         }
         return Items.build(Material.MUSIC_DISC_CAT, "§6§lNormal Gamemodes",
-                List.of("§7Showing: §6normal gamemodes",
-                        "§eClick to switch to subtiers"), null, null);
+                List.of("§eClick for subtiers"), null, null);
     }
 
     private boolean isSubtier(Kit kit) {

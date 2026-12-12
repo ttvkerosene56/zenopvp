@@ -5,14 +5,10 @@ import java.util.Locale;
 public enum KitCategory {
 
     NORMAL,
-    SUBTIERS,
-    CUSTOMS;
+    SUBTIERS;
 
     public String display() {
-        if (this == SUBTIERS) {
-            return "SubTiers";
-        }
-        return this == CUSTOMS ? "Kero's Customs" : "Normal";
+        return this == SUBTIERS ? "SubTiers" : "Normal";
     }
 
     public static KitCategory parse(String s) {
@@ -22,7 +18,6 @@ public enum KitCategory {
         return switch (s.toLowerCase(Locale.ROOT)) {
             case "normal" -> NORMAL;
             case "subtiers", "sub" -> SUBTIERS;
-            case "customs", "custom" -> CUSTOMS;
             default -> null;
         };
     }

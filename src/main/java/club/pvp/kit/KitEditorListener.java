@@ -67,7 +67,7 @@ public final class KitEditorListener implements Listener {
 
     private void openSelect(Player player, int pageRaw) {
         final int page;
-        if (pageRaw < 0 || pageRaw > 2) {
+        if (pageRaw < 0 || pageRaw > 1) {
             page = 0;
         } else {
             page = pageRaw;
@@ -85,12 +85,6 @@ public final class KitEditorListener implements Listener {
             }
             for (Kit kit : plugin.kits().kits().values()) {
                 if (kit.isSubtier()) {
-                    placeSelect(bySlot, used, placed, menu, kit, editLore);
-                }
-            }
-        } else if (page == 2) {
-            for (Kit kit : plugin.kits().kits().values()) {
-                if (kit.isCustom()) {
                     placeSelect(bySlot, used, placed, menu, kit, editLore);
                 }
             }
@@ -134,7 +128,7 @@ public final class KitEditorListener implements Listener {
         menu.onClick((event) -> {
             if (event.getSlot() == 49) {
                 event.setCancelled(true);
-                openSelect(player, (page + 1) % 3);
+                openSelect(player, (page + 1) % 2);
                 return;
             }
             Kit selected = bySlot.get(event.getSlot());
@@ -175,17 +169,10 @@ public final class KitEditorListener implements Listener {
     private ItemStack discItem(int page) {
         if (page == 1) {
             return Items.build(Material.MUSIC_DISC_CAT, "§b§lSubTiers",
-                    List.of("§7Showing: §bsubtiers",
-                            "§eClick to switch to Kero's Customs"), null, null);
-        }
-        if (page == 2) {
-            return Items.build(Material.MUSIC_DISC_CAT, "§d§lKero's Customs",
-                    List.of("§7Showing: §dcustom kits",
-                            "§eClick to switch to normal gamemodes"), null, null);
+                    List.of("§eClick for normal gamemodes"), null, null);
         }
         return Items.build(Material.MUSIC_DISC_CAT, "§6§lNormal Gamemodes",
-                List.of("§7Showing: §6normal gamemodes",
-                        "§eClick to switch to subtiers"), null, null);
+                List.of("§eClick for subtiers"), null, null);
     }
 
     private static String displayKey(Kit kit) {

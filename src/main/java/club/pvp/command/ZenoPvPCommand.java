@@ -158,12 +158,12 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
             }
             case "createkit" -> {
                 if (args.length < 3) {
-                    Msg.send(sender, "§cUsage: /zpvp createkit <name> <normal|subtiers|customs> [icon material]");
+                    Msg.send(sender, "§cUsage: /zpvp createkit <name> <normal|subtiers> [icon material]");
                     return;
                 }
                 KitCategory category = KitCategory.parse(args[2]);
                 if (category == null) {
-                    Msg.send(sender, "§cUnknown category. Use normal, subtiers or customs.");
+                    Msg.send(sender, "§cUnknown category. Use normal or subtiers.");
                     return;
                 }
                 if (plugin.kits().get(args[1]) != null) {
@@ -183,8 +183,6 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                 String lower = kitName.toLowerCase(Locale.ROOT);
                 if (category == KitCategory.SUBTIERS && !lower.startsWith("sub:")) {
                     kitName = "sub:" + kitName;
-                } else if (category == KitCategory.CUSTOMS && !lower.startsWith("kero:")) {
-                    kitName = "kero:" + kitName;
                 }
                 plugin.kits().create(kitName, icon, ArenaType.NORMAL, category);
                 Msg.send(sender, "§aKit §e" + kitName + "§a created in §e" + category.display()
@@ -389,7 +387,7 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                     .filter(s -> s.startsWith(args[2].toLowerCase(Locale.ROOT))).toList();
         }
         if (args.length == 3 && args[0].equalsIgnoreCase("createkit")) {
-            return List.of("normal", "subtiers", "customs").stream()
+            return List.of("normal", "subtiers").stream()
                     .filter(s -> s.startsWith(args[2].toLowerCase(Locale.ROOT))).toList();
         }
         if (args.length == 3 && (args[0].equalsIgnoreCase("kitarena")

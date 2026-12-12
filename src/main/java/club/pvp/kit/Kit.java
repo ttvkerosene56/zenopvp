@@ -48,7 +48,7 @@ public final class Kit {
     }
 
     public boolean isCustom() {
-        return category == KitCategory.CUSTOMS || name.startsWith("kero:");
+        return name.startsWith("kero:");
     }
 
     public String eloKey() {
@@ -173,8 +173,7 @@ public final class Kit {
         KitCategory cat = KitCategory.parse(s.getString("category"));
         if (cat == null) {
             String lower = name.toLowerCase(Locale.ROOT);
-            cat = lower.startsWith("sub:") ? KitCategory.SUBTIERS
-                    : lower.startsWith("kero:") ? KitCategory.CUSTOMS : KitCategory.NORMAL;
+            cat = lower.startsWith("sub:") ? KitCategory.SUBTIERS : KitCategory.NORMAL;
         }
         kit.setCategory(cat);
         return kit;
