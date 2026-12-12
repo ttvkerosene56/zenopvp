@@ -7,7 +7,6 @@ import club.pvp.queue.QueueManager;
 import club.pvp.util.Items;
 import club.pvp.util.Msg;
 import club.pvp.vip.Cosmetics;
-import club.pvp.vip.Rank;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -253,10 +252,8 @@ public final class KitEditorListener implements Listener {
         editor.item(SAVE_SLOT, Items.build(Material.LIME_DYE, "§a§lSave Kit",
                 List.of("§7Save your own loadout"),
                 "editor_save", ZenoPvPPlugin.ITEM_KEY));
-        boolean vip = plugin.ranks().rank(player.getUniqueId()) == Rank.VIP || player.isOp()
-                || player.hasPermission("zenopvp.admin");
-        pendingTrim.put(player.getUniqueId(), vip ? plugin.playerKits().trimIndex(player.getUniqueId(), kit.name()) : -1);
-        pendingShield.put(player.getUniqueId(), vip ? plugin.playerKits().shieldIndex(player.getUniqueId(), kit.name()) : -1);
+        pendingTrim.put(player.getUniqueId(), plugin.playerKits().trimIndex(player.getUniqueId(), kit.name()));
+        pendingShield.put(player.getUniqueId(), plugin.playerKits().shieldIndex(player.getUniqueId(), kit.name()));
         editor.item(TRIM_SLOT, trimButton(player));
         editor.item(SHIELD_SLOT, shieldButton(player));
         editor.item(RESET_SLOT, Items.build(Material.RED_WOOL, "§c§lReset to Default",
@@ -290,11 +287,6 @@ public final class KitEditorListener implements Listener {
         }
         if (slot == TRIM_SLOT || slot == SHIELD_SLOT) {
             event.setCancelled(true);
-            if (plugin.ranks().rank(player.getUniqueId()) != Rank.VIP && !player.isOp()
-                    && !player.hasPermission("zenopvp.admin")) {
-                Msg.send(player, "§cTrims and shield designs are for §6VIP§c only!");
-                return;
-            }
             boolean next = event.getClick().isLeftClick();
             int max = slot == TRIM_SLOT ? Cosmetics.TRIMS.size() : Cosmetics.SHIELDS.size();
             Map<UUID, Integer> pending = slot == TRIM_SLOT ? pendingTrim : pendingShield;

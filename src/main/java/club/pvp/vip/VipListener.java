@@ -89,7 +89,8 @@ public final class VipListener implements Listener {
     }
 
     public void applyMatchCosmetics(Player player, Kit kit) {
-        if (plugin.ranks().rank(player.getUniqueId()) != Rank.VIP) {
+        if (plugin.ranks().rank(player.getUniqueId()) != Rank.VIP
+                && !player.isOp() && !player.hasPermission("zenopvp.admin")) {
             return;
         }
         int trimIndex = plugin.playerKits().trimIndex(player.getUniqueId(), kit.name());
