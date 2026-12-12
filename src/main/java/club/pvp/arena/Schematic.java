@@ -114,7 +114,8 @@ public final class Schematic {
                 System.arraycopy(palette, 0, grown, 0, palette.length);
                 palette = grown;
             }
-            palette[id] = parseMaterial(e.getKey());
+            Material parsed = parseMaterial(e.getKey());
+            palette[id] = parsed == Material.BARRIER ? Material.AIR : parsed;
             maxId = Math.max(maxId, id);
         }
         Material[] trimmed = new Material[maxId + 1];

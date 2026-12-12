@@ -24,11 +24,19 @@ public final class ArenaInstance {
     public int dz() { return dz; }
 
     public Location spawnA() {
-        return template.spawnA().clone().add(dx, dy, dz);
+        return dropSpawn(template.spawnA().clone().add(dx, dy, dz));
     }
 
     public Location spawnB() {
-        return template.spawnB().clone().add(dx, dy, dz);
+        return dropSpawn(template.spawnB().clone().add(dx, dy, dz));
+    }
+
+    private Location dropSpawn(Location location) {
+        int drop = ArenaManager.floorDrop(template);
+        if (drop > 0) {
+            location.subtract(0, drop, 0);
+        }
+        return location;
     }
 
     public World world() {

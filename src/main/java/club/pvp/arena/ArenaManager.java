@@ -29,6 +29,7 @@ public final class ArenaManager {
     private static final int WALL_MARGIN = 5;
     private static final int WALL_THICKNESS = 2;
     private static final int ROOF_THICKNESS = 3;
+    public static final int TERRAIN_FLOOR_DROP = 20;
     private static final int NORMAL_WALL_MIN = 4;
     private static final int NORMAL_WALL_MAX = 5;
     private static final int NORMAL_BARRIER_HEIGHT = 20;
@@ -283,30 +284,48 @@ public final class ArenaManager {
     private void buildShell(World world, ArenaTemplate t, int dx, int dy, int dz) {
         if (t.schematic() != null) {
             Schematic schem = t.schematic();
+            int drop = floorDrop(t);
+            int baseY = t.minY() + dy - drop;
             for (int x = t.minX(); x <= t.maxX(); x++) {
                 for (int z = t.minZ(); z <= t.maxZ(); z++) {
                     for (int y = 0; y < schem.height(); y++) {
                         Material m = schem.materialAt(x - t.minX(), y, z - t.minZ());
-                        world.getBlockAt(x + dx, t.minY() + dy + y, z + dz)
+                        world.getBlockAt(x + dx, baseY + y, z + dz)
                                 .setBlockData(m.createBlockData(), false);
+                    }
+                    for (int y = 1; y <= drop; y++) {
+                        Material m = underMaterial(schem, x - t.minX(), z - t.minZ());
+                        if (m != null) {
+                            world.getBlockAt(x + dx, baseY - y, z + dz)
+                                    .setBlockData(m.createBlockData(), false);
+                        }
                     }
                 }
             }
             int worldMinY = world.getMinHeight();
-            int bedrock = Math.max(t.minY() + dy - 1, worldMinY);
+            int bedrock = Math.max(baseY - drop - 1, worldMinY);
             int rBase = roofBase(t) + dy;
-            for (int x = t.minX(); x <= t.maxX(); x++) {
-                for (int z = t.minZ(); z <= t.maxZ(); z++) {
+            int pad = ROOF_THICKNESS - 1;
+            for (int x = t.minX() - pad; x <= t.maxX() + pad; x++) {
+                for (int z = t.minZ() - pad; z <= t.maxZ() + pad; z++) {
                     world.getBlockAt(x + dx, bedrock, z + dz)
                             .setBlockData(Material.BEDROCK.createBlockData(), false);
                     for (int y = rBase; y < rBase + ROOF_THICKNESS; y++) {
                         world.getBlockAt(x + dx, y, z + dz)
                                 .setBlockData(Material.BARRIER.createBlockData(), false);
                     }
-                    boolean edge = x == t.minX() || x == t.maxX() || z == t.minZ() || z == t.maxZ();
-                    if (edge) {
+                    boolean inFootprint = x >= t.minX() && x <= t.maxX()
+                            && z >= t.minZ() && z <= t.maxZ();
+                    boolean outerRing = x == t.minX() || x == t.maxX()
+                            || z == t.minZ() || z == t.maxZ();
+                    if (!inFootprint || outerRing) {
                         for (int y = bedrock + 1; y < rBase; y++) {
-                            int sy = y - t.minY() - dy;
+                            if (!inFootprint) {
+                                world.getBlockAt(x + dx, y, z + dz)
+                                        .setBlockData(Material.BARRIER.createBlockData(), false);
+                                continue;
+                            }
+                            int sy = y - baseY;
                             Material cur = sy >= 0 && sy < schem.height()
                                     ? schem.materialAt(x - t.minX(), sy, z - t.minZ()) : Material.AIR;
                             if (cur == Material.AIR) {
@@ -434,10 +453,24 @@ public final class ArenaManager {
 
     private int bedrockY(ArenaTemplate t) {
         if (t.schematic() != null) {
-            return t.minY() - 1;
+            return t.minY() - 1 - 2 * floorDrop(t);
         }
         return t.minY() - 1 - (t.type() == ArenaType.TERRAIN
                 ? TERRAIN_GROUND_DEPTH : NORMAL_GROUND_DEPTH);
+    }
+
+    public static int floorDrop(ArenaTemplate t) {
+        return t.schematic() != null && t.type() == ArenaType.TERRAIN ? TERRAIN_FLOOR_DROP : 0;
+    }
+
+    private Material underMaterial(Schematic schem, int x, int z) {
+        for (int y = schem.height() / 2; y >= 0; y--) {
+            Material m = schem.materialAt(x, y, z);
+            if (m != Material.AIR && m != Material.LAVA && m != Material.WATER) {
+                return m;
+            }
+        }
+        return null;
     }
 
     private int wallHeight(ArenaTemplate t, int x, int z, int roofOffset) {
