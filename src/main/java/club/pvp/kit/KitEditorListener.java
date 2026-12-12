@@ -15,6 +15,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -45,6 +46,7 @@ public final class KitEditorListener implements Listener {
     private final ZenoPvPPlugin plugin;
     private final Map<UUID, Integer> pendingTrim = new HashMap<>();
     private final Map<UUID, Integer> pendingShield = new HashMap<>();
+    private final Map<UUID, Boolean> editorCartHigh = new HashMap<>();
 
     public KitEditorListener(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
@@ -74,14 +76,32 @@ public final class KitEditorListener implements Listener {
             page = pageRaw;
         }
         Menu menu = new Menu(KitLayout.ROWS, "§9⚒ Select Kit");
+        final int[] cartSlot = {-1};
         String editLore = "§eClick to edit your own loadout";
         Map<Integer, Kit> bySlot = new HashMap<>();
         Set<Integer> used = new HashSet<>();
         Set<String> placed = new HashSet<>();
         if (page == 1) {
             used.add(33);
-            placeSelect(bySlot, used, placed, menu, plugin.kits().get("sub:cartlt"), editLore);
-            placeSelect(bySlot, used, placed, menu, plugin.kits().get("sub:cartht"), editLore);
+            Kit cartlt = plugin.kits().get("sub:cartlt");
+            Kit cartht = plugin.kits().get("sub:cartht");
+            if (cartlt != null) {
+                placed.add(displayKey(cartlt));
+            }
+            if (cartht != null) {
+                placed.add(displayKey(cartht));
+            }
+            if (cartlt != null || cartht != null) {
+                for (int slot : KitLayout.SUBTIER_SLOTS) {
+                    if (!used.contains(slot)) {
+                        used.add(slot);
+                        cartSlot[0] = slot;
+                        menu.item(slot, editorCartIcon(
+                                editorCartHigh.getOrDefault(player.getUniqueId(), false), editLore));
+                        break;
+                    }
+                }
+            }
             for (String name : QueueManager.subOrder()) {
                 if (name.equalsIgnoreCase("sub:ogv")) {
                     continue;
@@ -90,6 +110,7 @@ public final class KitEditorListener implements Listener {
             }
             for (Kit kit : plugin.kits().kits().values()) {
                 if (!kit.isSubtier()
+                        || kit.name().toLowerCase(java.util.Locale.ROOT).startsWith("sub:cart")
                         || kit.name().equalsIgnoreCase("sub:ogv")
                         || kit.display().toLowerCase(java.util.Locale.ROOT).contains("crystal")) {
                     continue;
@@ -145,6 +166,21 @@ public final class KitEditorListener implements Listener {
                 openSelect(player, (page + 1) % 2);
                 return;
             }
+            if (event.getSlot() == cartSlot[0]) {
+                event.setCancelled(true);
+                boolean high = editorCartHigh.getOrDefault(player.getUniqueId(), false);
+                if (event.getClick().isRightClick()) {
+                    editorCartHigh.put(player.getUniqueId(), !high);
+                    openSelect(player, 1);
+                } else {
+                    player.closeInventory();
+                    Kit target = plugin.kits().get(high ? "sub:cartht" : "sub:cartlt");
+                    if (target != null) {
+                        openEditor(player, target);
+                    }
+                }
+                return;
+            }
             Kit selected = bySlot.get(event.getSlot());
             if (selected != null) {
                 player.closeInventory();
@@ -176,6 +212,19 @@ public final class KitEditorListener implements Listener {
         ItemStack icon = plugin.kits().iconItem(kit);
         ItemMeta meta = icon.getItemMeta();
         meta.setLore(List.of(editLore));
+        icon.setItemMeta(meta);
+        return KitLayout.clean(icon);
+    }
+
+    private ItemStack editorCartIcon(boolean high, String editLore) {
+        Kit kit = plugin.kits().get(high ? "sub:cartht" : "sub:cartlt");
+        if (kit == null) {
+            return null;
+        }
+        ItemStack icon = plugin.kits().iconItem(kit);
+        org.bukkit.inventory.meta.ItemMeta meta = icon.getItemMeta();
+        meta.setDisplayName(high ? "§bCart §8[§7LT §8| §aHT§8]" : "§bCart §8[§aLT §8| §7HT§8]");
+        meta.setLore(List.of("§7Right-click to switch kit", editLore));
         icon.setItemMeta(meta);
         return KitLayout.clean(icon);
     }
@@ -418,6 +467,20 @@ public final class KitEditorListener implements Listener {
             it.addUnsafeEnchantment(ench, level);
         }
         return it;
+    }
+
+    @EventHandler
+    public void onClose(InventoryCloseEvent event) {
+        if (!(event.getPlayer() instanceof Player player)) {
+            return;
+        }
+        if (event.getInventory().getHolder() instanceof Menu menu && menu.isEditable()
+                && KitEditing.isEditing(player)) {
+            KitEditing.restore(player);
+            pendingTrim.remove(player.getUniqueId());
+            pendingShield.remove(player.getUniqueId());
+            plugin.lobby().giveLobbyItems(player, true);
+        }
     }
 
     @EventHandler
