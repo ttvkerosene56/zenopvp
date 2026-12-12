@@ -194,6 +194,12 @@ public final class ArenaManager {
             baseZ = placement.center()[2];
             groundY = placement.center()[1] - floor + drop;
         }
+        if (type == ArenaType.TERRAIN) {
+            int worldFloor = world.getMinHeight();
+            if (groundY - drop < worldFloor) {
+                groundY = worldFloor + drop;
+            }
+        }
         int minX = baseX - sizeX / 2;
         int maxX = minX + sizeX - 1;
         int minZ = baseZ - sizeZ / 2;

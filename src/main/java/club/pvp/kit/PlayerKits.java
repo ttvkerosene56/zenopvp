@@ -1,6 +1,7 @@
 package club.pvp.kit;
 
 import club.pvp.ZenoPvPPlugin;
+import club.pvp.vip.Cosmetics;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -8,8 +9,10 @@ import org.bukkit.inventory.ItemStack;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -27,8 +30,12 @@ public final class PlayerKits {
     public static final class Layout {
         public ItemStack[] contents = new ItemStack[CONTENT_SLOTS];
         public ItemStack offhand;
-        public int trim = -1;
+        public int[] trims = emptyTrims();
         public int shield = -1;
+    }
+
+    public static int[] emptyTrims() {
+        return new int[]{-1, -1, -1, -1, -1, -1, -1, -1};
     }
 
     private Map<String, Layout> map(UUID player) {
@@ -59,7 +66,23 @@ public final class PlayerKits {
                 }
             }
             layout.offhand = s.getItemStack("offhand");
-            layout.trim = s.getInt("trim", -1);
+            if (s.contains("trims")) {
+                List<Integer> stored = s.getIntegerList("trims");
+                for (int i = 0; i < 8 && i < stored.size(); i++) {
+                    layout.trims[i] = stored.get(i);
+                }
+            } else if (s.contains("trim")) {
+                int legacy = s.getInt("trim", -1);
+                if (legacy >= 0 && legacy < Cosmetics.TRIMS.size()) {
+                    Cosmetics.TrimPreset preset = Cosmetics.TRIMS.get(legacy);
+                    int p = Cosmetics.patternIndexOf(preset.pattern());
+                    int m = Cosmetics.materialIndexOf(preset.material());
+                    for (int i = 0; i < 4; i++) {
+                        layout.trims[i * 2] = p;
+                        layout.trims[i * 2 + 1] = m;
+                    }
+                }
+            }
             layout.shield = s.getInt("shield", -1);
             out.put(kitName.toLowerCase(), layout);
         }
@@ -106,9 +129,9 @@ public final class PlayerKits {
         return out;
     }
 
-    public int trimIndex(UUID player, String kitName) {
+    public int[] trims(UUID player, String kitName) {
         Layout stored = map(player).get(kitName.toLowerCase());
-        return stored != null ? stored.trim : -1;
+        return stored != null ? stored.trims.clone() : emptyTrims();
     }
 
     public int shieldIndex(UUID player, String kitName) {
@@ -116,10 +139,10 @@ public final class PlayerKits {
         return stored != null ? stored.shield : -1;
     }
 
-    public void save(UUID player, String kitName, ItemStack[] contents, int trim, int shield) {
+    public void save(UUID player, String kitName, ItemStack[] contents, int[] trims, int shield) {
         Layout layout = new Layout();
         layout.contents = contents;
-        layout.trim = trim;
+        layout.trims = trims != null && trims.length == 8 ? trims.clone() : emptyTrims();
         layout.shield = shield;
         map(player).put(kitName.toLowerCase(), layout);
         File dir = new File(plugin.getDataFolder(), "playerkits");
@@ -134,8 +157,19 @@ public final class PlayerKits {
                 cfg.set(base + "." + i, contents[i]);
             }
         }
-        if (trim >= 0) {
-            cfg.set(base + ".trim", trim);
+        boolean anyTrim = false;
+        for (int t : layout.trims) {
+            if (t >= 0) {
+                anyTrim = true;
+                break;
+            }
+        }
+        if (anyTrim) {
+            List<Integer> trimList = new ArrayList<>();
+            for (int t : layout.trims) {
+                trimList.add(t);
+            }
+            cfg.set(base + ".trims", trimList);
         }
         if (shield >= 0) {
             cfg.set(base + ".shield", shield);

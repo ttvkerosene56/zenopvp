@@ -93,32 +93,41 @@ public final class VipListener implements Listener {
                 && !player.isOp() && !player.hasPermission("zenopvp.admin")) {
             return;
         }
-        int trimIndex = plugin.playerKits().trimIndex(player.getUniqueId(), kit.name());
-        if (trimIndex >= 0 && trimIndex < Cosmetics.TRIMS.size()) {
-            Cosmetics.TrimPreset trim = Cosmetics.TRIMS.get(trimIndex);
-            ItemStack[] armor = player.getInventory().getArmorContents();
-            for (int i = 0; i < armor.length; i++) {
-                if (armor[i] != null) {
-                    Cosmetics.applyTrim(armor[i], trim);
-                }
+        int[] trims = plugin.playerKits().trims(player.getUniqueId(), kit.name());
+        ItemStack[] armor = player.getInventory().getArmorContents();
+        boolean changed = false;
+        for (int i = 0; i < 4; i++) {
+            int patternIndex = trims[i * 2];
+            int materialIndex = trims[i * 2 + 1];
+            int slot = 3 - i;
+            if (patternIndex < 0 || materialIndex < 0
+                    || patternIndex >= Cosmetics.PATTERNS.size()
+                    || materialIndex >= Cosmetics.MATERIALS.size()
+                    || slot >= armor.length || armor[slot] == null) {
+                continue;
             }
+            Cosmetics.applyTrim(armor[slot], Cosmetics.PATTERNS.get(patternIndex).pattern(),
+                    Cosmetics.MATERIALS.get(materialIndex).material());
+            changed = true;
+        }
+        if (changed) {
             player.getInventory().setArmorContents(armor);
         }
         int shieldIndex = plugin.playerKits().shieldIndex(player.getUniqueId(), kit.name());
         if (shieldIndex >= 0 && shieldIndex < Cosmetics.SHIELDS.size()) {
             Cosmetics.ShieldDesign design = Cosmetics.SHIELDS.get(shieldIndex);
             ItemStack[] contents = player.getInventory().getContents();
-            boolean changed = false;
+            boolean shieldChanged = false;
             for (int i = 0; i < contents.length; i++) {
                 ItemStack item = contents[i];
                 if (item != null && item.getType() == Material.SHIELD) {
                     ItemStack designed = Cosmetics.shieldItem(design);
                     designed.addUnsafeEnchantments(item.getEnchantments());
                     contents[i] = designed;
-                    changed = true;
+                    shieldChanged = true;
                 }
             }
-            if (changed) {
+            if (shieldChanged) {
                 player.getInventory().setContents(contents);
             }
         }

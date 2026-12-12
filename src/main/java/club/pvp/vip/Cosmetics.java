@@ -18,6 +18,12 @@ public final class Cosmetics {
     public record TrimPreset(String name, TrimPattern pattern, TrimMaterial material, Material icon) {
     }
 
+    public record TrimPatternChoice(String name, TrimPattern pattern) {
+    }
+
+    public record TrimMaterialChoice(String name, TrimMaterial material) {
+    }
+
     public record ShieldDesign(String name, DyeColor base, Pattern[] patterns) {
     }
 
@@ -48,14 +54,63 @@ public final class Cosmetics {
                     new Pattern(DyeColor.YELLOW, PatternType.CIRCLE),
                     new Pattern(DyeColor.RED, PatternType.valueOf("HALF_BOTTOM"))}));
 
+    public static final List<TrimPatternChoice> PATTERNS = List.of(
+            new TrimPatternChoice("Bolt", TrimPattern.BOLT),
+            new TrimPatternChoice("Coast", TrimPattern.COAST),
+            new TrimPatternChoice("Dune", TrimPattern.DUNE),
+            new TrimPatternChoice("Eye", TrimPattern.EYE),
+            new TrimPatternChoice("Flow", TrimPattern.FLOW),
+            new TrimPatternChoice("Host", TrimPattern.HOST),
+            new TrimPatternChoice("Raiser", TrimPattern.RAISER),
+            new TrimPatternChoice("Rib", TrimPattern.RIB),
+            new TrimPatternChoice("Sentry", TrimPattern.SENTRY),
+            new TrimPatternChoice("Shaper", TrimPattern.SHAPER),
+            new TrimPatternChoice("Silence", TrimPattern.SILENCE),
+            new TrimPatternChoice("Snout", TrimPattern.SNOUT),
+            new TrimPatternChoice("Spire", TrimPattern.SPIRE),
+            new TrimPatternChoice("Tide", TrimPattern.TIDE),
+            new TrimPatternChoice("Vex", TrimPattern.VEX),
+            new TrimPatternChoice("Ward", TrimPattern.WARD),
+            new TrimPatternChoice("Wayfinder", TrimPattern.WAYFINDER),
+            new TrimPatternChoice("Wild", TrimPattern.WILD));
+
+    public static final List<TrimMaterialChoice> MATERIALS = List.of(
+            new TrimMaterialChoice("Quartz", TrimMaterial.QUARTZ),
+            new TrimMaterialChoice("Iron", TrimMaterial.IRON),
+            new TrimMaterialChoice("Copper", TrimMaterial.COPPER),
+            new TrimMaterialChoice("Gold", TrimMaterial.GOLD),
+            new TrimMaterialChoice("Emerald", TrimMaterial.EMERALD),
+            new TrimMaterialChoice("Diamond", TrimMaterial.DIAMOND),
+            new TrimMaterialChoice("Lapis", TrimMaterial.LAPIS),
+            new TrimMaterialChoice("Amethyst", TrimMaterial.AMETHYST),
+            new TrimMaterialChoice("Netherite", TrimMaterial.NETHERITE),
+            new TrimMaterialChoice("Redstone", TrimMaterial.REDSTONE),
+            new TrimMaterialChoice("Resin", TrimMaterial.RESIN));
+
     private Cosmetics() {
     }
 
-    public static void applyTrim(ItemStack piece, TrimPreset preset) {
-        ItemMeta meta = piece.getItemMeta();
-        if (meta != null) {
-            ((org.bukkit.inventory.meta.ArmorMeta) meta).setTrim(
-                    new ArmorTrim(preset.material(), preset.pattern()));
+    public static int patternIndexOf(TrimPattern pattern) {
+        for (int i = 0; i < PATTERNS.size(); i++) {
+            if (PATTERNS.get(i).pattern() == pattern) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    public static int materialIndexOf(TrimMaterial material) {
+        for (int i = 0; i < MATERIALS.size(); i++) {
+            if (MATERIALS.get(i).material() == material) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    public static void applyTrim(ItemStack piece, TrimPattern pattern, TrimMaterial material) {
+        if (piece.getItemMeta() instanceof org.bukkit.inventory.meta.ArmorMeta meta) {
+            meta.setTrim(new ArmorTrim(material, pattern));
             piece.setItemMeta(meta);
         }
     }

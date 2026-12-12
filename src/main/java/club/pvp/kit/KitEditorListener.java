@@ -40,7 +40,7 @@ public final class KitEditorListener implements Listener {
     private static final Material FILLER = Material.GRAY_STAINED_GLASS_PANE;
 
     private final ZenoPvPPlugin plugin;
-    private final Map<UUID, Integer> pendingTrim = new HashMap<>();
+    private final Map<UUID, int[]> pendingTrims = new HashMap<>();
     private final Map<UUID, Integer> pendingShield = new HashMap<>();
     private final Map<UUID, Boolean> editorCartHigh = new HashMap<>();
 
@@ -252,14 +252,20 @@ public final class KitEditorListener implements Listener {
         editor.item(SAVE_SLOT, Items.build(Material.LIME_DYE, "§a§lSave Kit",
                 List.of("§7Save your own loadout"),
                 "editor_save", ZenoPvPPlugin.ITEM_KEY));
-        pendingTrim.put(player.getUniqueId(), plugin.playerKits().trimIndex(player.getUniqueId(), kit.name()));
+        pendingTrims.put(player.getUniqueId(), plugin.playerKits().trims(player.getUniqueId(), kit.name()));
         pendingShield.put(player.getUniqueId(), plugin.playerKits().shieldIndex(player.getUniqueId(), kit.name()));
-        editor.item(TRIM_SLOT, trimButton(player));
+        editor.item(TRIM_SLOT, Items.build(Material.NETHERITE_UPGRADE_SMITHING_TEMPLATE, "§d§lArmor Trims",
+                List.of("§7Left-click an armor piece to cycle its §etrim",
+                        "§7Right-click to cycle its §ematerial"), null, null));
         editor.item(SHIELD_SLOT, shieldButton(player));
         editor.item(RESET_SLOT, Items.build(Material.RED_WOOL, "§c§lReset to Default",
                 List.of("§7Go back to the default kit layout"), "editor_reset", ZenoPvPPlugin.ITEM_KEY));
 
         editor.onClick((event) -> handleEditorClick(player, kit, event));
+        int[] trims = pendingTrims.get(player.getUniqueId());
+        if (trims != null) {
+            refreshTrimLore(editor.getInventory(), trims);
+        }
         editor.open(player);
         Msg.send(player, "§7Editing §e" + kit.name() + "§7. Rearrange the kit's own items, "
                 + "then click §aSave Kit§7.");
@@ -287,26 +293,13 @@ public final class KitEditorListener implements Listener {
         }
         if (slot == TRIM_SLOT || slot == SHIELD_SLOT) {
             event.setCancelled(true);
-            boolean next = event.getClick().isLeftClick();
-            int max = slot == TRIM_SLOT ? Cosmetics.TRIMS.size() : Cosmetics.SHIELDS.size();
-            Map<UUID, Integer> pending = slot == TRIM_SLOT ? pendingTrim : pendingShield;
-            int current = pending.getOrDefault(player.getUniqueId(), -1);
-            current = next ? current + 1 : current - 1;
-            if (current < -1) {
-                current = max - 1;
-            }
-            if (current >= max) {
-                current = -1;
-            }
-            pending.put(player.getUniqueId(), current);
-            event.getInventory().setItem(slot, slot == TRIM_SLOT ? trimButton(player) : shieldButton(player));
             return;
         }
         if (slot == RESET_SLOT) {
             event.setCancelled(true);
             player.closeInventory();
             plugin.playerKits().reset(player.getUniqueId(), kit.name());
-            pendingTrim.remove(player.getUniqueId());
+            pendingTrims.remove(player.getUniqueId());
             pendingShield.remove(player.getUniqueId());
             KitEditing.end(player, true);
             Msg.send(player, "§aYour §e" + kit.display() + "§a layout was reset to the default.");
@@ -319,7 +312,45 @@ public final class KitEditorListener implements Listener {
         }
         if (slot >= ARMOR_HELMET && slot <= ARMOR_BOOTS) {
             event.setCancelled(true);
+            int piece = slot - ARMOR_HELMET;
+            int[] trims = pendingTrims.get(player.getUniqueId());
+            ItemStack pieceItem = event.getInventory().getItem(slot);
+            if (trims == null || pieceItem == null) {
+                return;
+            }
+            boolean left = event.getClick().isLeftClick();
+            int index = left ? piece * 2 : piece * 2 + 1;
+            int max = left ? Cosmetics.PATTERNS.size() : Cosmetics.MATERIALS.size();
+            int current = trims[index];
+            current = current + 1 >= max ? -1 : current + 1;
+            trims[index] = current;
+            applyTrimLore(pieceItem, piece, trims);
         }
+    }
+
+    private void refreshTrimLore(org.bukkit.inventory.Inventory inv, int[] trims) {
+        for (int i = 0; i < 4; i++) {
+            ItemStack piece = inv.getItem(ARMOR_HELMET + i);
+            if (piece != null) {
+                applyTrimLore(piece, i, trims);
+            }
+        }
+    }
+
+    private void applyTrimLore(ItemStack piece, int pieceIndex, int[] trims) {
+        ItemMeta meta = piece.getItemMeta();
+        if (meta == null) {
+            return;
+        }
+        int p = trims[pieceIndex * 2];
+        int m = trims[pieceIndex * 2 + 1];
+        String pattern = p >= 0 && p < Cosmetics.PATTERNS.size()
+                ? Cosmetics.PATTERNS.get(p).name() : "None";
+        String material = m >= 0 && m < Cosmetics.MATERIALS.size()
+                ? Cosmetics.MATERIALS.get(m).name() : "None";
+        meta.setLore(List.of("§dTrim: §e" + pattern, "§dMaterial: §e" + material,
+                "§7Left-click: pattern, right-click: material"));
+        piece.setItemMeta(meta);
     }
 
     private void saveEditor(Player player, Kit kit, InventoryClickEvent event) {
@@ -347,32 +378,26 @@ public final class KitEditorListener implements Listener {
             ItemStack it = event.getInventory().getItem(ARMOR_HELMET + i);
             if (it != null && FILLER != it.getType()
                     && kitArmor[i] != null && kitArmor[i].getType() == it.getType()) {
-                armor[i] = it.clone();
+                ItemStack clean = it.clone();
+                ItemMeta meta = clean.getItemMeta();
+                if (meta != null) {
+                    meta.setDisplayName(null);
+                    meta.setLore(null);
+                    clean.setItemMeta(meta);
+                }
+                armor[i] = clean;
             }
         }
-        int trim = pendingTrim.getOrDefault(player.getUniqueId(), -1);
+        int[] trims = pendingTrims.getOrDefault(player.getUniqueId(), PlayerKits.emptyTrims());
         int shield = pendingShield.getOrDefault(player.getUniqueId(), -1);
-        plugin.playerKits().save(player.getUniqueId(), kit.name(), contents, trim, shield);
-        pendingTrim.remove(player.getUniqueId());
+        plugin.playerKits().save(player.getUniqueId(), kit.name(), contents, trims, shield);
+        pendingTrims.remove(player.getUniqueId());
         pendingShield.remove(player.getUniqueId());
         event.setCursor(null);
         player.closeInventory();
         KitEditing.end(player, true);
         Msg.send(player, "§aYour §e" + kit.display() + "§a layout was saved!");
         plugin.lobby().giveLobbyItems(player, true);
-    }
-
-    private ItemStack trimButton(Player player) {
-        int index = pendingTrim.getOrDefault(player.getUniqueId(), -1);
-        if (index < 0 || index >= Cosmetics.TRIMS.size()) {
-            return Items.build(Material.GRAY_DYE, "§d§lArmor Trim: §7None",
-                    List.of("§eLeft-click for next, right-click for previous"), null, null);
-        }
-        Cosmetics.TrimPreset preset = Cosmetics.TRIMS.get(index);
-        return Items.build(preset.icon(), "§d§lArmor Trim: §e" + preset.name(),
-                List.of("§7Pattern: §e" + preset.pattern().getKey().getKey(),
-                        "§7Material: §e" + preset.material().getKey().getKey(),
-                        "§eLeft-click for next, right-click for previous"), null, null);
     }
 
     private ItemStack shieldButton(Player player) {
@@ -414,7 +439,7 @@ public final class KitEditorListener implements Listener {
         if (event.getInventory().getHolder() instanceof Menu menu && menu.isEditable()
                 && KitEditing.isEditing(player)) {
             KitEditing.end(player, true);
-            pendingTrim.remove(player.getUniqueId());
+            pendingTrims.remove(player.getUniqueId());
             pendingShield.remove(player.getUniqueId());
             plugin.lobby().giveLobbyItems(player, true);
         }
@@ -422,7 +447,7 @@ public final class KitEditorListener implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        pendingTrim.remove(event.getPlayer().getUniqueId());
+        pendingTrims.remove(event.getPlayer().getUniqueId());
         pendingShield.remove(event.getPlayer().getUniqueId());
         if (KitEditing.isEditing(event.getPlayer())) {
             KitEditing.end(event.getPlayer(), false);
