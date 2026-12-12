@@ -16,6 +16,8 @@ import org.bukkit.potion.PotionType;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,11 +35,8 @@ public final class KitManager {
         this.plugin = plugin;
         extractSeedKits();
         load();
-        int before = kits.size();
         createDefaults();
-        if (kits.size() != before) {
-            saveAll();
-        }
+        saveMissingFiles();
     }
 
     public Map<String, Kit> kits() {
@@ -80,19 +79,61 @@ public final class KitManager {
         if (files == null) {
             return;
         }
+        int loaded = 0;
         for (File file : files) {
-            YamlConfiguration cfg = YamlConfiguration.loadConfiguration(file);
-            String fileName = file.getName().substring(0, file.getName().length() - 4);
+            YamlConfiguration cfg = new YamlConfiguration();
+            try {
+                cfg.load(file);
+            } catch (Exception e) {
+                plugin.getLogger().severe("[kits] Could not parse " + file.getName()
+                        + " — kit fell back to its seed. Fix or delete this file: " + e.getMessage());
+                continue;
+            }
             ConfigurationSection s = cfg.getConfigurationSection("kit");
-            if (s != null) {
-                String stored = s.getString("name", fileName);
-                if (stored.equalsIgnoreCase("sub:bedpvp")) {
-                    continue;
-                }
-                Kit kit = Kit.loadFrom(stored, s);
-                kit.setFirstTo(s.getInt("firstTo", defaultFirstTo(stored)));
-                kit.setSpeed(s.getBoolean("speed", stored.equalsIgnoreCase("sub:speed")));
-                kits.put(stored.toLowerCase(), kit);
+            if (s == null) {
+                plugin.getLogger().severe("[kits] " + file.getName()
+                        + " has no 'kit:' section — kit fell back to its seed. Fix or delete this file.");
+                continue;
+            }
+            String fileName = file.getName().substring(0, file.getName().length() - 4);
+            String stored = s.getString("name", fileName);
+            if (stored.equalsIgnoreCase("sub:bedpvp")) {
+                continue;
+            }
+            Kit kit = Kit.loadFrom(stored, s);
+            kit.setFirstTo(s.getInt("firstTo", defaultFirstTo(stored)));
+            kit.setSpeed(s.getBoolean("speed", stored.equalsIgnoreCase("sub:speed")));
+            warnBrokenItems(file.getName(), "contents", s.getConfigurationSection("contents"));
+            warnBrokenItems(file.getName(), "armor", s.getConfigurationSection("armor"));
+            kits.put(stored.toLowerCase(), kit);
+            loaded++;
+        }
+        plugin.getLogger().info("[kits] Loaded " + loaded + " kit" + (loaded == 1 ? "" : "s")
+                + " from " + dir.getPath());
+    }
+
+    private void warnBrokenItems(String file, String which, ConfigurationSection c) {
+        if (c == null) {
+            return;
+        }
+        for (String k : c.getKeys(false)) {
+            if (c.getItemStack(k) == null) {
+                plugin.getLogger().warning("[kits] " + file + ": " + which + " slot " + k
+                        + " could not be read on this server version and was skipped.");
+            }
+        }
+    }
+
+    private void saveMissingFiles() {
+        File dir = new File(plugin.getDataFolder(), "kits");
+        if (!dir.exists() && !dir.mkdirs()) {
+            plugin.getLogger().severe("Could not create kits folder");
+            return;
+        }
+        for (Kit kit : kits.values()) {
+            File file = new File(dir, fileName(kit.name()));
+            if (!file.exists()) {
+                writeKit(kit, file);
             }
         }
     }
@@ -104,13 +145,25 @@ public final class KitManager {
             return;
         }
         for (Kit kit : kits.values()) {
-            YamlConfiguration cfg = new YamlConfiguration();
-            kit.saveTo(cfg, "kit");
+            writeKit(kit, new File(dir, fileName(kit.name())));
+        }
+    }
+
+    private void writeKit(Kit kit, File file) {
+        if (file.exists()) {
+            File backup = new File(file.getParentFile(), file.getName() + ".bak");
             try {
-                cfg.save(new File(dir, fileName(kit.name())));
+                Files.copy(file.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
             } catch (IOException e) {
-                plugin.getLogger().severe("Could not save kit " + kit.name() + ": " + e.getMessage());
+                plugin.getLogger().warning("[kits] Could not back up " + file.getName() + ": " + e.getMessage());
             }
+        }
+        YamlConfiguration cfg = new YamlConfiguration();
+        kit.saveTo(cfg, "kit");
+        try {
+            cfg.save(file);
+        } catch (IOException e) {
+            plugin.getLogger().severe("Could not save kit " + kit.name() + ": " + e.getMessage());
         }
     }
 
@@ -203,8 +256,7 @@ public final class KitManager {
     }
 
     private void createDefaults() {
-        if (byDisplay("spear mace") == null) {
-            kits.putIfAbsent("spearmace", new Kit("Spear Mace", Material.NETHERITE_SPEAR, ArenaType.NORMAL,
+        seed("spear mace", new Kit("Spear Mace", Material.NETHERITE_SPEAR, ArenaType.NORMAL,
                     inv(
                             enchanted(Material.NETHERITE_SPEAR, ench(Enchantment.LUNGE, 3,
                                     Enchantment.SHARPNESS, 5,
@@ -253,8 +305,7 @@ public final class KitManager {
                                     Enchantment.MENDING, 1,
                                     Enchantment.FEATHER_FALLING, 4))),
                     new ItemStack(Material.TOTEM_OF_UNDYING)));
-        }
-        kits.putIfAbsent("sword", withFirstTo(new Kit("Sword", Material.DIAMOND_SWORD, ArenaType.NORMAL,
+        seed("sword", withFirstTo(new Kit("Sword", Material.DIAMOND_SWORD, ArenaType.NORMAL,
                 inv(
                         enchanted(Material.DIAMOND_SWORD, ench(Enchantment.SHARPNESS, 3,
                                 Enchantment.UNBREAKING, 3))),
@@ -267,11 +318,11 @@ public final class KitManager {
                                 Enchantment.UNBREAKING, 3)),
                         enchanted(Material.DIAMOND_BOOTS, ench(Enchantment.PROTECTION, 4,
                                 Enchantment.UNBREAKING, 3)))), 2));
-        kits.putIfAbsent("axe", withFirstTo(new Kit("Axe", Material.DIAMOND_AXE, ArenaType.NORMAL,
+        seed("axe", withFirstTo(new Kit("Axe", Material.DIAMOND_AXE, ArenaType.NORMAL,
                 new ItemStack[36], new ItemStack[4]), 3));
-        kits.putIfAbsent("mace", new Kit("Mace", Material.MACE, ArenaType.TERRAIN,
+        seed("mace", new Kit("Mace", Material.MACE, ArenaType.TERRAIN,
                 new ItemStack[36], new ItemStack[4]));
-        kits.putIfAbsent("uhc", new Kit("UHC", Material.GOLDEN_APPLE, ArenaType.NORMAL,
+        seed("uhc", new Kit("UHC", Material.GOLDEN_APPLE, ArenaType.NORMAL,
                 inv(
                         enchanted(Material.DIAMOND_SWORD, ench(Enchantment.SHARPNESS, 4)),
                         enchanted(Material.DIAMOND_AXE, ench(Enchantment.SHARPNESS, 1)),
@@ -292,7 +343,7 @@ public final class KitManager {
                         enchanted(Material.DIAMOND_LEGGINGS, ench(Enchantment.PROTECTION, 2)),
                         enchanted(Material.DIAMOND_BOOTS, ench(Enchantment.PROTECTION, 3))),
                 new ItemStack(Material.SHIELD)));
-        kits.putIfAbsent("nethpot", withFirstTo(new Kit("NethPot", Material.NETHERITE_HELMET, ArenaType.NORMAL,
+        seed("nethpot", withFirstTo(new Kit("NethPot", Material.NETHERITE_HELMET, ArenaType.NORMAL,
                 inv(
                         enchanted(Material.NETHERITE_SWORD, ench(Enchantment.SHARPNESS, 5)),
                         splash(PotionType.STRONG_HEALING),
@@ -343,7 +394,7 @@ public final class KitManager {
                                 Enchantment.UNBREAKING, 3,
                                 Enchantment.MENDING, 1))),
                 item(Material.GOLDEN_APPLE, 64, null, 0)), 2));
-        kits.putIfAbsent("pot", withFirstTo(new Kit("Pot", Material.POTION, ArenaType.NORMAL,
+        seed("pot", withFirstTo(new Kit("Pot", Material.POTION, ArenaType.NORMAL,
                 inv(
                         enchanted(Material.DIAMOND_SWORD, ench(Enchantment.SHARPNESS, 5)),
                         splash(PotionType.STRONG_HEALING),
@@ -390,7 +441,7 @@ public final class KitManager {
                         enchanted(Material.DIAMOND_BOOTS, ench(Enchantment.PROTECTION, 4,
                                 Enchantment.UNBREAKING, 3))),
                 new ItemStack(Material.COOKED_BEEF, 8)), 2));
-        kits.putIfAbsent("smp", new Kit("SMP", Material.SHIELD, ArenaType.NORMAL,
+        seed("smp", new Kit("SMP", Material.SHIELD, ArenaType.NORMAL,
                 inv(
                         enchanted(Material.NETHERITE_SWORD, ench(Enchantment.SHARPNESS, 5,
                                 Enchantment.UNBREAKING, 3,
@@ -436,15 +487,15 @@ public final class KitManager {
                                 Enchantment.MENDING, 1))),
                 enchanted(Material.SHIELD, ench(Enchantment.UNBREAKING, 3,
                         Enchantment.MENDING, 1))));
-        kits.putIfAbsent("vanilla", new Kit("Vanilla", Material.END_CRYSTAL, ArenaType.TERRAIN,
+        seed("vanilla", new Kit("Vanilla", Material.END_CRYSTAL, ArenaType.TERRAIN,
                 new ItemStack[36], new ItemStack[4]));
-        kits.putIfAbsent("sub:cartlt", new Kit("sub:Cart LT", Material.TNT_MINECART, ArenaType.TERRAIN,
+        seed("cart lt", new Kit("sub:Cart LT", Material.TNT_MINECART, ArenaType.TERRAIN,
                 new ItemStack[36], new ItemStack[4]));
-        kits.putIfAbsent("sub:cartht", new Kit("sub:Cart HT", Material.TNT_MINECART, ArenaType.TERRAIN,
+        seed("cart ht", new Kit("sub:Cart HT", Material.TNT_MINECART, ArenaType.TERRAIN,
                 new ItemStack[36], new ItemStack[4]));
-        kits.putIfAbsent("sub:diasmp", new Kit("sub:DiaSMP", Material.CHORUS_FRUIT, ArenaType.NORMAL,
+        seed("diasmp", new Kit("sub:DiaSMP", Material.CHORUS_FRUIT, ArenaType.NORMAL,
                 new ItemStack[36], new ItemStack[4]));
-        kits.putIfAbsent("sub:bow", new Kit("sub:Bow", Material.BOW, ArenaType.TERRAIN,
+        seed("bow", new Kit("sub:Bow", Material.BOW, ArenaType.TERRAIN,
                 inv(
                         enchanted(Material.BOW, ench(Enchantment.POWER, 2,
                                 Enchantment.INFINITY, 1,
@@ -455,13 +506,13 @@ public final class KitManager {
                         enchanted(Material.IRON_CHESTPLATE, ench(Enchantment.PROTECTION, 3)),
                         enchanted(Material.IRON_LEGGINGS, ench(Enchantment.PROTECTION, 3)),
                         enchanted(Material.IRON_BOOTS, ench(Enchantment.PROTECTION, 3)))));
-        kits.putIfAbsent("sub:creeper", new Kit("sub:Creeper", Material.CREEPER_SPAWN_EGG, ArenaType.TERRAIN,
+        seed("creeper", new Kit("sub:Creeper", Material.CREEPER_SPAWN_EGG, ArenaType.TERRAIN,
                 new ItemStack[36], new ItemStack[4]));
-        kits.putIfAbsent("sub:diamondcrystal", new Kit("sub:Diamond Crystal", Material.END_CRYSTAL, ArenaType.TERRAIN,
+        seed("diamond crystal", new Kit("sub:Diamond Crystal", Material.END_CRYSTAL, ArenaType.TERRAIN,
                 new ItemStack[36], new ItemStack[4]));
-        kits.putIfAbsent("sub:ogv", new Kit("sub:OGV", Material.ENCHANTED_GOLDEN_APPLE, ArenaType.TERRAIN,
+        seed("ogv", new Kit("sub:OGV", Material.ENCHANTED_GOLDEN_APPLE, ArenaType.TERRAIN,
                 new ItemStack[36], new ItemStack[4]));
-        kits.putIfAbsent("sub:speed", withFirstTo(new Kit("sub:Speed", Material.POTION, ArenaType.NORMAL,
+        seed("speed", withFirstTo(new Kit("sub:Speed", Material.POTION, ArenaType.NORMAL,
                 inv(
                         enchanted(Material.DIAMOND_SWORD, ench(Enchantment.SHARPNESS, 2,
                                 Enchantment.UNBREAKING, 3))),
@@ -475,6 +526,12 @@ public final class KitManager {
                         enchanted(Material.DIAMOND_BOOTS, ench(Enchantment.PROTECTION, 3,
                                 Enchantment.UNBREAKING, 3)))), 1));
 
+    }
+
+    private void seed(String display, Kit kit) {
+        if (byDisplay(display) == null) {
+            kits.putIfAbsent(kit.name().toLowerCase(), kit);
+        }
     }
 
     private static ItemStack[] inv(ItemStack... items) {
