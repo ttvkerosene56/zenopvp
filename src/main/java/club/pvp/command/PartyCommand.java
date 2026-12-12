@@ -136,6 +136,11 @@ public final class PartyCommand implements CommandExecutor, TabCompleter {
         if (args.length == 1) {
             return SUBS.stream().filter(s -> s.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         }
+        if (args.length == 2 && args[0].equalsIgnoreCase("invite")) {
+            return Bukkit.getOnlinePlayers().stream().map(Player::getName)
+                    .filter(n -> n.toLowerCase(Locale.ROOT).startsWith(args[1].toLowerCase(Locale.ROOT)))
+                    .toList();
+        }
         return List.of();
     }
 }

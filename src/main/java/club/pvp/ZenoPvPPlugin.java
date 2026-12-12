@@ -1,6 +1,7 @@
 package club.pvp;
 
 import club.pvp.arena.ArenaManager;
+import club.pvp.command.CosmeticsCommand;
 import club.pvp.command.DiscordCommand;
 import club.pvp.command.DuelCommand;
 import club.pvp.command.EloCommand;
@@ -30,6 +31,7 @@ import club.pvp.util.Settings;
 import club.pvp.queue.QueueManager;
 import club.pvp.ranked.EloManager;
 import club.pvp.stats.StatsManager;
+import club.pvp.vip.PlayerCosmetics;
 import club.pvp.vip.RankManager;
 import club.pvp.vip.TabListTags;
 import club.pvp.vip.VipListener;
@@ -53,6 +55,7 @@ public final class ZenoPvPPlugin extends JavaPlugin {
     private PartyListener partyListener;
     private PlayerKits playerKits;
     private RankManager rankManager;
+    private PlayerCosmetics playerCosmetics;
     private VipListener vipListener;
     private TabListTags tabListTags;
     private EloManager eloManager;
@@ -76,6 +79,7 @@ public final class ZenoPvPPlugin extends JavaPlugin {
         partyListener = new PartyListener(this);
         playerKits = new PlayerKits(this);
         rankManager = new RankManager(this);
+        playerCosmetics = new PlayerCosmetics(this);
         vipListener = new VipListener(this);
         tabListTags = new TabListTags(this);
         eloManager = new EloManager(this);
@@ -135,6 +139,11 @@ public final class ZenoPvPPlugin extends JavaPlugin {
 
         getCommand("discord").setExecutor(new DiscordCommand());
 
+        CosmeticsCommand cosmeticsCommand = new CosmeticsCommand(this);
+        PluginCommand ccmd = getCommand("cosmetics");
+        ccmd.setExecutor(cosmeticsCommand);
+        getServer().getPluginManager().registerEvents(cosmeticsCommand, this);
+
         PluginCommand scmd = getCommand("spectate");
         SpectateCommand spectateCommand = new SpectateCommand(this);
         scmd.setExecutor(spectateCommand);
@@ -157,6 +166,7 @@ public final class ZenoPvPPlugin extends JavaPlugin {
     public PartyListener partyListener() { return partyListener; }
     public PlayerKits playerKits() { return playerKits; }
     public RankManager ranks() { return rankManager; }
+    public PlayerCosmetics cosmetics() { return playerCosmetics; }
 
     public TabListTags tabTags() { return tabListTags; }
     public VipListener vip() { return vipListener; }

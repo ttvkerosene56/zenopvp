@@ -245,19 +245,13 @@ public final class PartyListener {
         Map<Integer, String> bySlot = new HashMap<>();
         int slot = 0;
         for (Kit kit : plugin.kits().kits().values()) {
-            if (kit.name().startsWith("sub:") || slot >= menu.getInventory().getSize()) {
+            if (kit.name().startsWith("sub:") || slot >= 36) {
                 continue;
             }
-            ItemStack icon = plugin.kits().iconItem(kit);
-            if (!plugin.arenas().hasTemplate(kit.arenaType())) {
-                ItemMeta meta = icon.getItemMeta();
-                meta.setDisplayName("§7§m" + kit.name());
-                meta.setLore(List.of("§cTemporarily disabled"));
-                icon.setItemMeta(meta);
-            }
             bySlot.put(slot, kit.name());
-            menu.item(slot++, icon);
+            menu.item(slot++, plugin.queues().previewIcon(kit));
         }
+        menu.fill(Items.build(Material.GRAY_STAINED_GLASS_PANE, " ", null, null, null));
         menu.onClick((event) -> {
             String kitName = bySlot.get(event.getSlot());
             if (kitName == null) {

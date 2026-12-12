@@ -97,29 +97,47 @@ public final class VipListener implements Listener {
         if (!canUseCosmetics(player)) {
             return;
         }
-        int[] trims = plugin.playerKits().trims(player.getUniqueId(), kit.name());
         ItemStack[] armor = player.getInventory().getArmorContents();
         boolean changed = false;
-        for (int i = 0; i < 4; i++) {
-            int patternIndex = trims[i * 2];
-            int materialIndex = trims[i * 2 + 1];
-            int slot = 3 - i;
-            if (patternIndex < 0 || materialIndex < 0
-                    || patternIndex >= Cosmetics.PATTERNS.size()
-                    || materialIndex >= Cosmetics.MATERIALS.size()
-                    || slot >= armor.length || armor[slot] == null) {
-                continue;
+        int globalPattern = plugin.cosmetics().trimPattern(player.getUniqueId());
+        int globalMaterial = plugin.cosmetics().trimMaterial(player.getUniqueId());
+        if (globalPattern >= 0 && globalMaterial >= 0
+                && globalPattern < Cosmetics.PATTERNS.size()
+                && globalMaterial < Cosmetics.MATERIALS.size()) {
+            for (int slot = 0; slot < armor.length; slot++) {
+                if (armor[slot] == null) {
+                    continue;
+                }
+                Cosmetics.applyTrim(armor[slot], Cosmetics.PATTERNS.get(globalPattern).pattern(),
+                        Cosmetics.MATERIALS.get(globalMaterial).material());
+                changed = true;
             }
-            Cosmetics.applyTrim(armor[slot], Cosmetics.PATTERNS.get(patternIndex).pattern(),
-                    Cosmetics.MATERIALS.get(materialIndex).material());
-            changed = true;
+        } else {
+            int[] trims = plugin.playerKits().trims(player.getUniqueId(), kit.name());
+            for (int i = 0; i < 4; i++) {
+                int patternIndex = trims[i * 2];
+                int materialIndex = trims[i * 2 + 1];
+                int slot = 3 - i;
+                if (patternIndex < 0 || materialIndex < 0
+                        || patternIndex >= Cosmetics.PATTERNS.size()
+                        || materialIndex >= Cosmetics.MATERIALS.size()
+                        || slot >= armor.length || armor[slot] == null) {
+                    continue;
+                }
+                Cosmetics.applyTrim(armor[slot], Cosmetics.PATTERNS.get(patternIndex).pattern(),
+                        Cosmetics.MATERIALS.get(materialIndex).material());
+                changed = true;
+            }
         }
         if (changed) {
             player.getInventory().setArmorContents(armor);
         }
-        int shieldIndex = plugin.playerKits().shieldIndex(player.getUniqueId(), kit.name());
-        if (shieldIndex >= 0 && shieldIndex < Cosmetics.SHIELDS.size()) {
-            Cosmetics.ShieldDesign design = Cosmetics.SHIELDS.get(shieldIndex);
+        int shieldIndex = plugin.cosmetics().shield(player.getUniqueId());
+        if (shieldIndex < 0) {
+            shieldIndex = plugin.playerKits().shieldIndex(player.getUniqueId(), kit.name());
+        }
+        if (shieldIndex >= 0 && shieldIndex < plugin.cosmetics().designs().size()) {
+            Cosmetics.ShieldDesign design = plugin.cosmetics().designs().get(shieldIndex);
             ItemStack[] contents = player.getInventory().getContents();
             boolean shieldChanged = false;
             for (int i = 0; i < contents.length; i++) {

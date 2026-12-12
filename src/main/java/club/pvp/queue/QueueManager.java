@@ -211,6 +211,21 @@ public final class QueueManager {
         return KitLayout.clean(icon);
     }
 
+    public ItemStack previewIcon(Kit kit) {
+        ItemStack icon = plugin.kits().iconItem(kit);
+        org.bukkit.inventory.meta.ItemMeta meta = icon.getItemMeta();
+        if (!plugin.arenas().hasTemplate(kit.arenaType())) {
+            meta.setDisplayName("§7§m" + kit.display());
+            meta.setLore(List.of("§cTemporarily disabled"));
+            icon.setItemMeta(meta);
+            return KitLayout.clean(icon);
+        }
+        meta.setDisplayName("§f" + kit.display());
+        meta.setLore(List.of("§a● §f" + poolQueued(soloQueue, kit.name()) + " §7active players"));
+        icon.setItemMeta(meta);
+        return KitLayout.clean(icon);
+    }
+
     private ItemStack queueIcon(KitManager kits, Kit kit, Player player, List<String> mine, boolean rankOn) {
         ItemStack icon = kits.iconItem(kit);
         org.bukkit.inventory.meta.ItemMeta meta = icon.getItemMeta();
