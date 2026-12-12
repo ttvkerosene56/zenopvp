@@ -40,6 +40,7 @@ public final class LobbyManager {
     private boolean saving;
     private Location lobbyPos1;
     private Location lobbyPos2;
+    private String lastSnapshotWorld = "";
 
     public LobbyManager(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
@@ -177,6 +178,10 @@ public final class LobbyManager {
         return -6;
     }
 
+    public String lastSnapshotWorld() {
+        return lastSnapshotWorld;
+    }
+
     public int restoreSnapshot(CommandSender reporter) {
         if (restoring || saving) {
             return -3;
@@ -196,7 +201,8 @@ public final class LobbyManager {
                 closeQuietly(reader);
                 return restoreLegacy(file, reporter);
             }
-            World world = Bukkit.getWorld(first.substring("world".length()).trim());
+            String name = first.substring("world".length()).trim();
+            World world = resolveWorld(name);
             if (world == null) {
                 closeQuietly(reader);
                 return -2;
@@ -209,6 +215,27 @@ public final class LobbyManager {
         }
     }
 
+    private World resolveWorld(String name) {
+        lastSnapshotWorld = name == null ? "" : name;
+        World world = Bukkit.getWorld(name == null ? "" : name);
+        if (world != null) {
+            return world;
+        }
+        for (World w : Bukkit.getWorlds()) {
+            if (w.getName().equalsIgnoreCase(name)) {
+                lastSnapshotWorld = w.getName();
+                return w;
+            }
+        }
+        List<String> loaded = new ArrayList<>();
+        for (World w : Bukkit.getWorlds()) {
+            loaded.add(w.getName());
+        }
+        plugin.getLogger().warning("[zpvp] Lobby snapshot world '" + name
+                + "' is not loaded. Loaded worlds: " + loaded);
+        return null;
+    }
+
     private int restoreLegacy(File file, CommandSender reporter) {
         YamlConfiguration cfg;
         try {
@@ -218,7 +245,13 @@ public final class LobbyManager {
                     "[zpvp] lobbyrestore could not read " + BACKUP_FILE, t);
             return -1;
         }
-        World world = Bukkit.getWorld(cfg.getString("world", ""));
+        if (!cfg.contains("world")) {
+            lastSnapshotWorld = "";
+            plugin.getLogger().warning("[zpvp] " + BACKUP_FILE
+                    + " has no world entry — the file is empty or corrupted. Run /zpvp lobbybackup again.");
+            return -2;
+        }
+        World world = resolveWorld(cfg.getString("world", ""));
         if (world == null) {
             return -2;
         }

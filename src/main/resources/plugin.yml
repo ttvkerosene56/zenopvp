@@ -1,5 +1,5 @@
 name: ZenoPvP
-version: 1.3.6
+version: 1.3.7
 main: club.pvp.ZenoPvPPlugin
 api-version: '1.21'
 description: PvP practice plugin with auto-duplicating arenas, kits, queue, parties, duels, ranked ELO and stats.

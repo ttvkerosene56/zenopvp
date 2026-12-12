@@ -105,7 +105,13 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
                 if (result == -1) {
                     Msg.send(sender, "§cNo lobby snapshot found.");
                 } else if (result == -2) {
-                    Msg.send(sender, "§cThe world from the snapshot is not loaded.");
+                    String world = plugin.lobby().lastSnapshotWorld();
+                    if (world.isEmpty()) {
+                        Msg.send(sender, "§cThe snapshot file is empty or corrupted. Run §e/zpvp lobbybackup§c again.");
+                    } else {
+                        Msg.send(sender, "§cThe snapshot was saved in world '§e" + world
+                                + "§c' which is not loaded.");
+                    }
                 } else if (result == -3) {
                     Msg.send(sender, "§cA lobby save or restore is already in progress.");
                 } else if (result == -4) {
