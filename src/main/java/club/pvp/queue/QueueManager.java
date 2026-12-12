@@ -87,7 +87,7 @@ public final class QueueManager {
         final int page = Math.min(Math.max(pageRaw, 0), 1);
         boolean rankOn = ranked;
         KitManager kits = plugin.kits();
-        Menu menu = new Menu(6, ranked ? "§8Ranked Duels" : "§8Queue Duels");
+        Menu menu = new Menu(3, ranked ? "§8Ranked Duels" : "§8Queue Duels");
         List<String> mine = (rankOn ? rankedQueue : soloQueue).get(player.getUniqueId());
         if (page == 1) {
             Set<Integer> used = new HashSet<>();
@@ -128,7 +128,7 @@ public final class QueueManager {
         } else {
             Set<Integer> used = new HashSet<>();
             Set<String> fixedDisplays = new HashSet<>();
-            int topSlot = 0;
+            int topSlot = 1;
             for (String name : TOP_ROW) {
                 Kit kit = kits.get(name);
                 if (kit == null || kit.name().startsWith("sub:")) {
@@ -151,7 +151,7 @@ public final class QueueManager {
             }
             if (spear != null && !isSubtier(spear) && !isCustom(spear)) {
                 fixedDisplays.add(displayKey(spear));
-                menu.item(45, queueIcon(kits, spear, player, mine, rankOn));
+                menu.item(18, queueIcon(kits, spear, player, mine, rankOn));
             }
             for (Kit kit : kits.kits().values()) {
                 String key = kit.name().toLowerCase(Locale.ROOT);
@@ -166,9 +166,9 @@ public final class QueueManager {
                 menu.item(slot, queueIcon(kits, kit, player, mine, rankOn));
             }
         }
-        menu.item(49, discItem(page));
+        menu.item(22, discItem(page));
         menu.onClick((event) -> {
-            if (event.getSlot() == 49) {
+            if (event.getSlot() == 22) {
                 event.setCancelled(true);
                 int next = (page + 1) % 2;
                 pageView.put(player.getUniqueId(), next);
@@ -189,19 +189,21 @@ public final class QueueManager {
         }
         ItemStack icon = kits.iconItem(kit);
         org.bukkit.inventory.meta.ItemMeta meta = icon.getItemMeta();
-        meta.setDisplayName("§6Cart");
+        meta.setDisplayName(ht ? "§eCart §7[§fLT §7| §a§lHT§7]" : "§eCart §7[§a§lLT §7| §fHT§7]");
         List<String> lore = new ArrayList<>();
         if (!plugin.arenas().hasTemplate(kit.arenaType())) {
             lore.add("§cTemporarily disabled");
         } else {
+            int active = poolQueued(rankOn ? rankedQueue : soloQueue, rankOn ? "cart" : kit.name());
+            lore.add("§7" + active + " active players");
             if (rankOn) {
-                lore.add(ht ? "§7Tier: §bHT §7(auto)" : "§7Tier: §bLT §7(auto)");
+                lore.add("§7Tier auto: §bLT §7under 1500, §bHT §7at 1500+");
             } else {
-                lore.add("§eRight-click: switch " + (ht ? "HT→LT" : "LT→HT"));
+                lore.add("§eRight-click to switch kit");
             }
             boolean queuedByMe = mine != null && mine.stream()
                     .anyMatch(k -> k.equalsIgnoreCase(rankOn ? "cart" : kit.name()));
-            lore.add(queuedByMe ? "§cClick to leave" : "§aClick to queue");
+            lore.add(queuedByMe ? "§cClick to leave queue" : "§aClick to queue");
         }
         meta.setLore(lore);
         icon.setItemMeta(meta);
@@ -250,7 +252,10 @@ public final class QueueManager {
     }
 
     private int extraSlot(Set<Integer> used) {
-        for (int slot = 18; slot <= 44; slot++) {
+        for (int slot = 9; slot < 27; slot++) {
+            if (slot == 13 || slot == 18 || slot == 22 || used.contains(slot)) {
+                continue;
+            }
             if (!used.contains(slot)) {
                 used.add(slot);
                 return slot;
@@ -260,8 +265,8 @@ public final class QueueManager {
     }
 
     private int freeSlot(Set<Integer> used) {
-        for (int slot = 0; slot < 54; slot++) {
-            if (slot == 13 || slot == 45 || slot == 49 || used.contains(slot)) {
+        for (int slot = 0; slot < 27; slot++) {
+            if (slot == 22 || used.contains(slot)) {
                 continue;
             }
             used.add(slot);
@@ -272,11 +277,11 @@ public final class QueueManager {
 
     private ItemStack discItem(int page) {
         if (page == 1) {
-            return Items.build(Material.MUSIC_DISC_CAT, "§b§lSubTiers",
-                    List.of("§eClick for normal gamemodes"), null, null);
+            return Items.build(Material.MUSIC_DISC_CAT, "§6Kit Pages",
+                    List.of("§7Main Kits", "§b► Subkits"), null, null);
         }
-        return Items.build(Material.MUSIC_DISC_CAT, "§6§lNormal Gamemodes",
-                List.of("§eClick for subtiers"), null, null);
+        return Items.build(Material.MUSIC_DISC_CAT, "§6Kit Pages",
+                List.of("§e► Main Kits", "§7Subkits"), null, null);
     }
 
     private boolean isSubtier(Kit kit) {

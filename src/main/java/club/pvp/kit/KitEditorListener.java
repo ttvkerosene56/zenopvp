@@ -72,7 +72,7 @@ public final class KitEditorListener implements Listener {
         } else {
             page = pageRaw;
         }
-        Menu menu = new Menu(6, "§8Kit Editor §7- select a kit");
+        Menu menu = new Menu(3, "§9Select Kit");
         String editLore = "§eClick to edit your own loadout";
         Map<Integer, Kit> bySlot = new HashMap<>();
         Set<Integer> used = new HashSet<>();
@@ -89,7 +89,7 @@ public final class KitEditorListener implements Listener {
                 }
             }
         } else {
-            int topSlot = 10;
+            int topSlot = 1;
             for (String name : QueueManager.topRow()) {
                 Kit kit = plugin.kits().get(name);
                 if (kit == null || kit.name().startsWith("sub:")) {
@@ -106,8 +106,8 @@ public final class KitEditorListener implements Listener {
             }
             if (vanilla != null && !vanilla.isSubtier() && !vanilla.isCustom()) {
                 placed.add(displayKey(vanilla));
-                bySlot.put(28, vanilla);
-                menu.item(28, selectIcon(vanilla, editLore));
+                bySlot.put(13, vanilla);
+                menu.item(13, selectIcon(vanilla, editLore));
             }
             Kit spear = plugin.kits().get("spearmace");
             if (spear == null) {
@@ -115,8 +115,8 @@ public final class KitEditorListener implements Listener {
             }
             if (spear != null && !spear.isSubtier() && !spear.isCustom()) {
                 placed.add(displayKey(spear));
-                bySlot.put(40, spear);
-                menu.item(40, selectIcon(spear, editLore));
+                bySlot.put(18, spear);
+                menu.item(18, selectIcon(spear, editLore));
             }
             for (Kit kit : plugin.kits().kits().values()) {
                 if (!kit.isSubtier() && !kit.isCustom() && !placed.contains(displayKey(kit))) {
@@ -124,9 +124,9 @@ public final class KitEditorListener implements Listener {
                 }
             }
         }
-        menu.item(49, discItem(page));
+        menu.item(22, discItem(page));
         menu.onClick((event) -> {
-            if (event.getSlot() == 49) {
+            if (event.getSlot() == 22) {
                 event.setCancelled(true);
                 openSelect(player, (page + 1) % 2);
                 return;
@@ -146,8 +146,8 @@ public final class KitEditorListener implements Listener {
         if (kit == null || placed.contains(displayKey(kit))) {
             return;
         }
-        for (int slot = 18; slot < 54; slot++) {
-            if (slot == 28 || slot == 40 || slot == 49 || used.contains(slot)) {
+        for (int slot = 0; slot < 27; slot++) {
+            if (slot == 13 || slot == 18 || slot == 22 || used.contains(slot)) {
                 continue;
             }
             used.add(slot);
@@ -168,11 +168,11 @@ public final class KitEditorListener implements Listener {
 
     private ItemStack discItem(int page) {
         if (page == 1) {
-            return Items.build(Material.MUSIC_DISC_CAT, "§b§lSubTiers",
-                    List.of("§eClick for normal gamemodes"), null, null);
+            return Items.build(Material.MUSIC_DISC_CAT, "§6Kit Pages",
+                    List.of("§7Main Kits", "§b► Subkits"), null, null);
         }
-        return Items.build(Material.MUSIC_DISC_CAT, "§6§lNormal Gamemodes",
-                List.of("§eClick for subtiers"), null, null);
+        return Items.build(Material.MUSIC_DISC_CAT, "§6Kit Pages",
+                List.of("§e► Main Kits", "§7Subkits"), null, null);
     }
 
     private static String displayKey(Kit kit) {
