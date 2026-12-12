@@ -31,11 +31,13 @@ public final class LobbyManager {
 
     private static final String BACKUP_FILE = "lobbybackup.yml";
     private static final int RESTORE_BLOCKS_PER_TICK = 5000;
-    private static final long MAX_SNAPSHOT_BLOCKS = 2_000_000L;
+    private static final int SAVE_BLOCKS_PER_TICK = 25_000;
+    private static final long MAX_SNAPSHOT_BLOCKS = 10_000_000L;
 
     private final ZenoPvPPlugin plugin;
     private Location lobbySpawn;
     private boolean restoring;
+    private boolean saving;
     private Location lobbyPos1;
     private Location lobbyPos2;
 
@@ -77,71 +79,106 @@ public final class LobbyManager {
 
     private void autoSnapshot() {
         if (regionSet()) {
-            int blocks = saveSnapshot();
-            if (blocks >= 0) {
-                plugin.getLogger().info("Lobby snapshot saved (" + blocks + " blocks).");
-            }
+            saveSnapshot();
         }
     }
 
     public int saveSnapshot() {
+        return saveSnapshot(null);
+    }
+
+    public int saveSnapshot(CommandSender reporter) {
         if (!regionSet()) {
             return -1;
         }
+        if (saving || restoring) {
+            return -3;
+        }
+        World world = lobbyPos1.getWorld();
+        int minX = Math.min(lobbyPos1.getBlockX(), lobbyPos2.getBlockX());
+        int maxX = Math.max(lobbyPos1.getBlockX(), lobbyPos2.getBlockX());
+        int minY = Math.max(world.getMinHeight(),
+                Math.min(lobbyPos1.getBlockY(), lobbyPos2.getBlockY()));
+        int maxY = Math.min(world.getMaxHeight() - 1,
+                Math.max(lobbyPos1.getBlockY(), lobbyPos2.getBlockY()));
+        int minZ = Math.min(lobbyPos1.getBlockZ(), lobbyPos2.getBlockZ());
+        int maxZ = Math.max(lobbyPos1.getBlockZ(), lobbyPos2.getBlockZ());
+        long volume = (long) (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
+        if (volume > MAX_SNAPSHOT_BLOCKS) {
+            plugin.getLogger().warning("[zpvp] lobbybackup refused: region is " + volume
+                    + " blocks (limit " + MAX_SNAPSHOT_BLOCKS + "). Re-select a smaller region"
+                    + " with /zpvp lobbypos1 and /zpvp lobbypos2.");
+            return -5;
+        }
+        File tmp = new File(plugin.getDataFolder(), BACKUP_FILE + ".tmp");
+        File file = new File(plugin.getDataFolder(), BACKUP_FILE);
+        BufferedWriter writer;
         try {
-            World world = lobbyPos1.getWorld();
-            int minX = Math.min(lobbyPos1.getBlockX(), lobbyPos2.getBlockX());
-            int maxX = Math.max(lobbyPos1.getBlockX(), lobbyPos2.getBlockX());
-            int minY = Math.max(world.getMinHeight(),
-                    Math.min(lobbyPos1.getBlockY(), lobbyPos2.getBlockY()));
-            int maxY = Math.min(world.getMaxHeight() - 1,
-                    Math.max(lobbyPos1.getBlockY(), lobbyPos2.getBlockY()));
-            int minZ = Math.min(lobbyPos1.getBlockZ(), lobbyPos2.getBlockZ());
-            int maxZ = Math.max(lobbyPos1.getBlockZ(), lobbyPos2.getBlockZ());
-            long volume = (long) (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
-            if (volume > MAX_SNAPSHOT_BLOCKS) {
-                plugin.getLogger().warning("[zpvp] lobbybackup refused: region is " + volume
-                        + " blocks (limit " + MAX_SNAPSHOT_BLOCKS + "). Re-select a smaller region"
-                        + " with /zpvp lobbypos1 and /zpvp lobbypos2.");
-                return -5;
-            }
-            File tmp = new File(plugin.getDataFolder(), BACKUP_FILE + ".tmp");
-            File file = new File(plugin.getDataFolder(), BACKUP_FILE);
-            long count = 0;
-            try (BufferedWriter writer = Files.newBufferedWriter(tmp.toPath(), StandardCharsets.UTF_8)) {
-                writer.write("world " + world.getName());
-                writer.newLine();
-                for (int x = minX; x <= maxX; x++) {
-                    for (int y = minY; y <= maxY; y++) {
-                        for (int z = minZ; z <= maxZ; z++) {
-                            Block block = world.getBlockAt(x, y, z);
-                            writer.write(x + ":" + y + ":" + z + ":" + block.getBlockData().getAsString());
-                            writer.newLine();
-                            count++;
-                        }
-                    }
-                }
-            } catch (IOException e) {
-                plugin.getLogger().severe("Could not save lobby snapshot: " + e.getMessage());
-                tmp.delete();
-                return -1;
-            }
-            try {
-                Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            } catch (IOException e) {
-                plugin.getLogger().severe("Could not save lobby snapshot: " + e.getMessage());
-                return -1;
-            }
-            return (int) Math.min(count, Integer.MAX_VALUE);
-        } catch (Throwable t) {
-            plugin.getLogger().log(java.util.logging.Level.SEVERE,
-                    "[zpvp] lobbybackup failed while scanning the region — full cause below", t);
+            writer = Files.newBufferedWriter(tmp.toPath(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            plugin.getLogger().severe("Could not save lobby snapshot: " + e.getMessage());
             return -1;
         }
+        saving = true;
+        new BukkitRunnable() {
+            int cx = minX;
+            int cy = minY;
+            int cz = minZ;
+            long count = 0;
+            boolean done;
+
+            @Override
+            public void run() {
+                try {
+                    int budget = SAVE_BLOCKS_PER_TICK;
+                    while (budget-- > 0 && !done) {
+                        Block block = world.getBlockAt(cx, cy, cz);
+                        writer.write(cx + ":" + cy + ":" + cz + ":" + block.getBlockData().getAsString());
+                        writer.newLine();
+                        count++;
+                        cz++;
+                        if (cz > maxZ) {
+                            cz = minZ;
+                            cy++;
+                            if (cy > maxY) {
+                                cy = minY;
+                                cx++;
+                                if (cx > maxX) {
+                                    done = true;
+                                }
+                            }
+                        }
+                    }
+                    if (done) {
+                        writer.close();
+                        Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                        cancel();
+                        saving = false;
+                        plugin.getLogger().info("Lobby snapshot saved (" + count + " blocks).");
+                        if (reporter != null) {
+                            Msg.send(reporter, "§aLobby snapshot saved (§e" + count + "§a blocks).");
+                        }
+                    }
+                } catch (IOException e) {
+                    cancel();
+                    saving = false;
+                    try {
+                        writer.close();
+                    } catch (IOException ignored) {
+                    }
+                    tmp.delete();
+                    plugin.getLogger().severe("Could not save lobby snapshot: " + e.getMessage());
+                    if (reporter != null) {
+                        Msg.send(reporter, "§cCould not save lobby snapshot — check console.");
+                    }
+                }
+            }
+        }.runTaskTimer(plugin, 1L, 1L);
+        return -6;
     }
 
     public int restoreSnapshot(CommandSender reporter) {
-        if (restoring) {
+        if (restoring || saving) {
             return -3;
         }
         File file = new File(plugin.getDataFolder(), BACKUP_FILE);
