@@ -38,9 +38,16 @@ public final class ArenaManager {
     private static final int TERRAIN_ROOF_HEIGHT = 50;
     private static final int NORMAL_GROUND_DEPTH = 15;
     private static final int TERRAIN_GROUND_DEPTH = 24;
+    private static final int TERRAIN_SPAWN_OFFSET = 10;
     private static final int AUTO_BASE_X = 100000;
     private static final int AUTO_BASE_Z = 0;
     private static final int AUTO_SPACING = 1000;
+
+    private static final Map<String, MapPlacement> BUILTIN_PLACEMENTS = Map.of(
+            "pvparena", new MapPlacement(
+                    new int[]{99999, -57, -5},
+                    new int[]{99999, -57, 12},
+                    new int[]{99999, -57, -22}));
 
     private final ZenoPvPPlugin plugin;
     private final Map<String, ArenaTemplate> templates = new HashMap<>();
@@ -54,6 +61,9 @@ public final class ArenaManager {
         public Location pos2;
         public Location spawnA;
         public Location spawnB;
+    }
+
+    private record MapPlacement(int[] center, int[] spawnA, int[] spawnB) {
     }
 
     public ArenaManager(ZenoPvPPlugin plugin) {
@@ -114,13 +124,54 @@ public final class ArenaManager {
                 plugin.getLogger().severe("Could not load schematic " + file.getName() + ": " + e.getMessage());
                 continue;
             }
-            registerSchematic(world, name, type, index++, schem);
+            MapPlacement placement = BUILTIN_PLACEMENTS.get(name.toLowerCase(Locale.ROOT));
+            if (cfg.isConfigurationSection(name)) {
+                ConfigurationSection s = cfg.getConfigurationSection(name);
+                ArenaType parsed = ArenaType.parse(s.getString("type", "normal"));
+                if (parsed != null) {
+                    type = parsed;
+                }
+                placement = mergePlacement(placement,
+                        parseTriple(s.getString("center")),
+                        parseTriple(s.getString("spawnA")),
+                        parseTriple(s.getString("spawnB")));
+            }
+            registerSchematic(world, name, type, index++, schem, placement);
         }
     }
 
-    private void registerSchematic(World world, String name, ArenaType type, int index, Schematic schem) {
-        int baseX = AUTO_BASE_X + index * AUTO_SPACING;
-        int baseZ = AUTO_BASE_Z + index * AUTO_SPACING;
+    private static MapPlacement mergePlacement(MapPlacement base, int[] center, int[] a, int[] b) {
+        if (base == null) {
+            if (center == null && a == null && b == null) {
+                return null;
+            }
+            return new MapPlacement(center, a, b);
+        }
+        return new MapPlacement(center != null ? center : base.center(),
+                a != null ? a : base.spawnA(),
+                b != null ? b : base.spawnB());
+    }
+
+    private static int[] parseTriple(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String[] parts = raw.trim().split("[\\s,]+");
+        if (parts.length != 3) {
+            return null;
+        }
+        try {
+            return new int[]{Integer.parseInt(parts[0]),
+                    Integer.parseInt(parts[1]), Integer.parseInt(parts[2])};
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private void registerSchematic(World world, String name, ArenaType type, int index,
+                                   Schematic schem, MapPlacement placement) {
+        int autoX = AUTO_BASE_X + index * AUTO_SPACING;
+        int autoZ = AUTO_BASE_Z + index * AUTO_SPACING;
         int sizeX = schem.width();
         int sizeZ = schem.length();
         if (sizeX > MAX_AXIS || sizeZ > MAX_AXIS || schem.height() > MAX_HEIGHT) {
@@ -128,48 +179,69 @@ public final class ArenaManager {
                     + sizeX + "x" + schem.height() + "x" + sizeZ + ").");
             return;
         }
-        int natural = world.getHighestBlockYAt(baseX + 80, baseZ + 80);
-        int centerProbe = world.getHighestBlockYAt(baseX, baseZ);
+        int natural = world.getHighestBlockYAt(autoX + 80, autoZ + 80);
+        int centerProbe = world.getHighestBlockYAt(autoX, autoZ);
         if (centerProbe > natural) {
-            clearLegacyAuto(world, baseX, baseZ, natural + 1, centerProbe + 10);
+            clearLegacyAuto(world, autoX, autoZ, natural + 1, centerProbe + 10);
+        }
+        int floor = schem.floorLevel();
+        int drop = type == ArenaType.TERRAIN ? TERRAIN_FLOOR_DROP : 0;
+        int baseX = autoX;
+        int baseZ = autoZ;
+        int groundY = centerProbe;
+        if (placement != null && placement.center() != null) {
+            baseX = placement.center()[0];
+            baseZ = placement.center()[2];
+            groundY = placement.center()[1] - floor + drop;
         }
         int minX = baseX - sizeX / 2;
         int maxX = minX + sizeX - 1;
         int minZ = baseZ - sizeZ / 2;
         int maxZ = minZ + sizeZ - 1;
-        int groundY = world.getHighestBlockYAt(baseX, baseZ);
-        int floor = schem.floorLevel();
         int cz = (minZ + maxZ) / 2;
         int cx = (minX + maxX) / 2;
-        int openCenter = -1;
-        for (int r = 0; r < sizeX && openCenter < 0; r++) {
-            if (cx - r > minX && spawnable(schem, cx - r - minX, cz - minZ, floor)) {
-                openCenter = cx - r;
-            } else if (cx + r < maxX && spawnable(schem, cx + r - minX, cz - minZ, floor)) {
-                openCenter = cx + r;
-            }
-        }
-        int ax;
-        int bx;
-        if (openCenter >= 0) {
-            int left = openCenter;
-            while (left - 1 > minX && spawnable(schem, left - 1 - minX, cz - minZ, floor)) {
-                left--;
-            }
-            int right = openCenter;
-            while (right + 1 < maxX && spawnable(schem, right + 1 - minX, cz - minZ, floor)) {
-                right++;
-            }
-            ax = Math.min(left + 2, openCenter);
-            bx = Math.max(right - 2, openCenter);
+        Location a;
+        Location b;
+        if (placement != null && placement.spawnA() != null && placement.spawnB() != null) {
+            a = new Location(world, placement.spawnA()[0],
+                    placement.spawnA()[1] + drop, placement.spawnA()[2]);
+            b = new Location(world, placement.spawnB()[0],
+                    placement.spawnB()[1] + drop, placement.spawnB()[2]);
+        } else if (type == ArenaType.TERRAIN) {
+            int ay = groundY + floor + 1;
+            a = new Location(world, cx + TERRAIN_SPAWN_OFFSET, ay, cz - TERRAIN_SPAWN_OFFSET);
+            b = new Location(world, cx - TERRAIN_SPAWN_OFFSET, ay, cz + TERRAIN_SPAWN_OFFSET);
         } else {
-            ax = minX + sizeX / 4;
-            bx = maxX - sizeX / 4;
+            int openCenter = -1;
+            for (int r = 0; r < sizeX && openCenter < 0; r++) {
+                if (cx - r > minX && spawnable(schem, cx - r - minX, cz - minZ, floor)) {
+                    openCenter = cx - r;
+                } else if (cx + r < maxX && spawnable(schem, cx + r - minX, cz - minZ, floor)) {
+                    openCenter = cx + r;
+                }
+            }
+            int ax;
+            int bx;
+            if (openCenter >= 0) {
+                int left = openCenter;
+                while (left - 1 > minX && spawnable(schem, left - 1 - minX, cz - minZ, floor)) {
+                    left--;
+                }
+                int right = openCenter;
+                while (right + 1 < maxX && spawnable(schem, right + 1 - minX, cz - minZ, floor)) {
+                    right++;
+                }
+                ax = Math.min(left + 2, openCenter);
+                bx = Math.max(right - 2, openCenter);
+            } else {
+                ax = minX + sizeX / 4;
+                bx = maxX - sizeX / 4;
+            }
+            a = new Location(world, ax + 0.5, groundY + Math.max(0, schem.surfaceY(ax - minX, cz - minZ)) + 1,
+                    cz + 0.5, -90f, 0f);
+            b = new Location(world, bx + 0.5, groundY + Math.max(0, schem.surfaceY(bx - minX, cz - minZ)) + 1,
+                    cz + 0.5, 90f, 0f);
         }
-        int ay = groundY + Math.max(0, schem.surfaceY(ax - minX, cz - minZ)) + 1;
-        int by = groundY + Math.max(0, schem.surfaceY(bx - minX, cz - minZ)) + 1;
-        Location a = new Location(world, ax + 0.5, ay, cz + 0.5, -90f, 0f);
-        Location b = new Location(world, bx + 0.5, by, cz + 0.5, 90f, 0f);
         templates.put(name.toLowerCase(Locale.ROOT), new ArenaTemplate(name, type, world.getName(),
                 minX, groundY, minZ, maxX, groundY + schem.height() - 1, maxZ, a, b, schem));
         plugin.getLogger().info("Registered schematic arena '" + name + "' (" + type.display()
@@ -185,8 +257,8 @@ public final class ArenaManager {
     }
 
     private void clearLegacyAuto(World world, int baseX, int baseZ, int fromY, int toY) {
-        for (int x = baseX - 40; x <= baseX + 40; x++) {
-            for (int z = baseZ - 40; z <= baseZ + 40; z++) {
+        for (int x = baseX - 70; x <= baseX + 70; x++) {
+            for (int z = baseZ - 70; z <= baseZ + 70; z++) {
                 for (int y = fromY; y <= toY; y++) {
                     world.getBlockAt(x, y, z).setBlockData(Material.AIR.createBlockData(), false);
                 }
@@ -286,14 +358,21 @@ public final class ArenaManager {
             Schematic schem = t.schematic();
             int drop = floorDrop(t);
             int baseY = t.minY() + dy - drop;
+            int worldMinY = world.getMinHeight();
             for (int x = t.minX(); x <= t.maxX(); x++) {
                 for (int z = t.minZ(); z <= t.maxZ(); z++) {
                     for (int y = 0; y < schem.height(); y++) {
+                        if (baseY + y < worldMinY) {
+                            continue;
+                        }
                         Material m = schem.materialAt(x - t.minX(), y, z - t.minZ());
                         world.getBlockAt(x + dx, baseY + y, z + dz)
                                 .setBlockData(m.createBlockData(), false);
                     }
                     for (int y = 1; y <= drop; y++) {
+                        if (baseY - y < worldMinY) {
+                            break;
+                        }
                         Material m = underMaterial(schem, x - t.minX(), z - t.minZ());
                         if (m != null) {
                             world.getBlockAt(x + dx, baseY - y, z + dz)
@@ -302,7 +381,6 @@ public final class ArenaManager {
                     }
                 }
             }
-            int worldMinY = world.getMinHeight();
             int bedrock = Math.max(baseY - drop - 1, worldMinY);
             int rBase = roofBase(t) + dy;
             int pad = ROOF_THICKNESS - 1;
@@ -435,7 +513,11 @@ public final class ArenaManager {
 
     private int roofBase(ArenaTemplate t) {
         if (t.schematic() != null) {
-            return t.maxY() + 2;
+            if (t.type() == ArenaType.TERRAIN) {
+                return t.maxY() + 2;
+            }
+            int top = t.schematic().contentTop();
+            return t.minY() + Math.max(top, 0) + 2;
         }
         if (t.type() == ArenaType.TERRAIN) {
             return t.minY() + TERRAIN_ROOF_HEIGHT;
@@ -445,7 +527,7 @@ public final class ArenaManager {
 
     private int shellTop(ArenaTemplate t) {
         if (t.schematic() != null) {
-            return t.maxY() + ROOF_THICKNESS + 2;
+            return roofBase(t) + ROOF_THICKNESS;
         }
         int wallMax = t.type() == ArenaType.TERRAIN ? TERRAIN_WALL_MAX : NORMAL_WALL_MAX;
         return Math.max(t.minY() + wallMax, roofBase(t) + ROOF_THICKNESS + 2);
@@ -599,8 +681,9 @@ public final class ArenaManager {
         int z1 = t.minZ() - WALL_MARGIN;
         int z2 = t.maxZ() + WALL_MARGIN;
         int top = shellTop(t);
+        int y0 = Math.max(bedrockY(t), world.getMinHeight());
         for (int x = x1; x <= x2; x++) {
-            for (int y = bedrockY(t); y <= top; y++) {
+            for (int y = y0; y <= top; y++) {
                 for (int z = z1; z <= z2; z++) {
                     world.getBlockAt(x + instance.dx(), y + instance.dy(), z + instance.dz())
                             .setBlockData(Material.AIR.createBlockData(), false);

@@ -59,6 +59,19 @@ public final class Schematic {
         return -1;
     }
 
+    public int contentTop() {
+        for (int y = height - 1; y >= 0; y--) {
+            for (int x = 0; x < width; x++) {
+                for (int z = 0; z < length; z++) {
+                    if (materialAt(x, y, z) != Material.AIR) {
+                        return y;
+                    }
+                }
+            }
+        }
+        return -1;
+    }
+
     public int floorLevel() {
         Map<Integer, Integer> counts = new HashMap<>();
         for (int x = 1; x < width - 1; x += 3) {
