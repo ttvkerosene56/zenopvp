@@ -22,11 +22,16 @@ import java.util.Map;
 
 public final class KitManager {
 
+    private static final String[] SEED_KITS = { "axe.yml", "spear_mace.yml", "smp.yml", "pot.yml",
+            "nethpot.yml", "mace.yml", "vanilla.yml", "uhc.yml", "sword.yml",
+            "sub-speed.yml", "sub-creeper.yml", "sub-diasmp.yml", "sub-bow.yml" };
+
     private final ZenoPvPPlugin plugin;
     private final Map<String, Kit> kits = new LinkedHashMap<>();
 
     public KitManager(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
+        extractSeedKits();
         load();
         int before = kits.size();
         createDefaults();
@@ -183,56 +188,72 @@ public final class KitManager {
         return kitName.toLowerCase().replace(':', '-').replace(' ', '_') + ".yml";
     }
 
+    private void extractSeedKits() {
+        File dir = new File(plugin.getDataFolder(), "kits");
+        if (!dir.exists() && !dir.mkdirs()) {
+            return;
+        }
+        for (String name : SEED_KITS) {
+            File target = new File(dir, name);
+            if (target.exists() || plugin.getResource("kits/" + name) == null) {
+                continue;
+            }
+            plugin.saveResource("kits/" + name, false);
+        }
+    }
+
     private void createDefaults() {
-        kits.putIfAbsent("spearmace", new Kit("Spear Mace", Material.NETHERITE_SPEAR, ArenaType.NORMAL,
-                inv(
-                        enchanted(Material.NETHERITE_SPEAR, ench(Enchantment.LUNGE, 3,
-                                Enchantment.SHARPNESS, 5,
-                                Enchantment.UNBREAKING, 3,
-                                Enchantment.MENDING, 1)),
-                        enchanted(Material.MACE, ench(Enchantment.DENSITY, 5,
-                                Enchantment.WIND_BURST, 1,
-                                Enchantment.UNBREAKING, 3,
-                                Enchantment.MENDING, 1)),
-                        enchanted(Material.NETHERITE_SWORD, ench(Enchantment.SHARPNESS, 5,
-                                Enchantment.UNBREAKING, 3,
-                                Enchantment.MENDING, 1)),
-                        enchanted(Material.NETHERITE_AXE, ench(Enchantment.SHARPNESS, 5,
-                                Enchantment.EFFICIENCY, 5,
-                                Enchantment.UNBREAKING, 3,
-                                Enchantment.MENDING, 1)),
-                        item(Material.SHIELD, 1, null, 0),
-                        splash(PotionType.STRONG_HEALING),
-                        splash(PotionType.STRONG_HEALING),
-                        splash(PotionType.STRONG_SWIFTNESS),
-                        splash(PotionType.STRONG_STRENGTH),
-                        splash(PotionType.STRONG_HEALING),
-                        splash(PotionType.STRONG_HEALING),
-                        splash(PotionType.STRONG_HEALING),
-                        splash(PotionType.STRONG_HEALING),
-                        splash(PotionType.STRONG_HEALING),
-                        splash(PotionType.STRONG_HEALING),
-                        splash(PotionType.STRONG_HEALING),
-                        splash(PotionType.STRONG_HEALING),
-                        splash(PotionType.STRONG_SWIFTNESS),
-                        splash(PotionType.STRONG_SWIFTNESS),
-                        splash(PotionType.STRONG_STRENGTH),
-                        splash(PotionType.STRONG_STRENGTH)),
-                armor(
-                        enchanted(Material.DIAMOND_HELMET, ench(Enchantment.PROTECTION, 4,
-                                Enchantment.UNBREAKING, 3,
-                                Enchantment.MENDING, 1)),
-                        enchanted(Material.DIAMOND_CHESTPLATE, ench(Enchantment.PROTECTION, 4,
-                                Enchantment.UNBREAKING, 3,
-                                Enchantment.MENDING, 1)),
-                        enchanted(Material.DIAMOND_LEGGINGS, ench(Enchantment.PROTECTION, 4,
-                                Enchantment.UNBREAKING, 3,
-                                Enchantment.MENDING, 1)),
-                        enchanted(Material.DIAMOND_BOOTS, ench(Enchantment.PROTECTION, 4,
-                                Enchantment.UNBREAKING, 3,
-                                Enchantment.MENDING, 1,
-                                Enchantment.FEATHER_FALLING, 4))),
-                new ItemStack(Material.TOTEM_OF_UNDYING)));
+        if (byDisplay("spear mace") == null) {
+            kits.putIfAbsent("spearmace", new Kit("Spear Mace", Material.NETHERITE_SPEAR, ArenaType.NORMAL,
+                    inv(
+                            enchanted(Material.NETHERITE_SPEAR, ench(Enchantment.LUNGE, 3,
+                                    Enchantment.SHARPNESS, 5,
+                                    Enchantment.UNBREAKING, 3,
+                                    Enchantment.MENDING, 1)),
+                            enchanted(Material.MACE, ench(Enchantment.DENSITY, 5,
+                                    Enchantment.WIND_BURST, 1,
+                                    Enchantment.UNBREAKING, 3,
+                                    Enchantment.MENDING, 1)),
+                            enchanted(Material.NETHERITE_SWORD, ench(Enchantment.SHARPNESS, 5,
+                                    Enchantment.UNBREAKING, 3,
+                                    Enchantment.MENDING, 1)),
+                            enchanted(Material.NETHERITE_AXE, ench(Enchantment.SHARPNESS, 5,
+                                    Enchantment.EFFICIENCY, 5,
+                                    Enchantment.UNBREAKING, 3,
+                                    Enchantment.MENDING, 1)),
+                            item(Material.SHIELD, 1, null, 0),
+                            splash(PotionType.STRONG_HEALING),
+                            splash(PotionType.STRONG_HEALING),
+                            splash(PotionType.STRONG_SWIFTNESS),
+                            splash(PotionType.STRONG_STRENGTH),
+                            splash(PotionType.STRONG_HEALING),
+                            splash(PotionType.STRONG_HEALING),
+                            splash(PotionType.STRONG_HEALING),
+                            splash(PotionType.STRONG_HEALING),
+                            splash(PotionType.STRONG_HEALING),
+                            splash(PotionType.STRONG_HEALING),
+                            splash(PotionType.STRONG_HEALING),
+                            splash(PotionType.STRONG_HEALING),
+                            splash(PotionType.STRONG_SWIFTNESS),
+                            splash(PotionType.STRONG_SWIFTNESS),
+                            splash(PotionType.STRONG_STRENGTH),
+                            splash(PotionType.STRONG_STRENGTH)),
+                    armor(
+                            enchanted(Material.DIAMOND_HELMET, ench(Enchantment.PROTECTION, 4,
+                                    Enchantment.UNBREAKING, 3,
+                                    Enchantment.MENDING, 1)),
+                            enchanted(Material.DIAMOND_CHESTPLATE, ench(Enchantment.PROTECTION, 4,
+                                    Enchantment.UNBREAKING, 3,
+                                    Enchantment.MENDING, 1)),
+                            enchanted(Material.DIAMOND_LEGGINGS, ench(Enchantment.PROTECTION, 4,
+                                    Enchantment.UNBREAKING, 3,
+                                    Enchantment.MENDING, 1)),
+                            enchanted(Material.DIAMOND_BOOTS, ench(Enchantment.PROTECTION, 4,
+                                    Enchantment.UNBREAKING, 3,
+                                    Enchantment.MENDING, 1,
+                                    Enchantment.FEATHER_FALLING, 4))),
+                    new ItemStack(Material.TOTEM_OF_UNDYING)));
+        }
         kits.putIfAbsent("sword", withFirstTo(new Kit("Sword", Material.DIAMOND_SWORD, ArenaType.NORMAL,
                 inv(
                         enchanted(Material.DIAMOND_SWORD, ench(Enchantment.SHARPNESS, 3,

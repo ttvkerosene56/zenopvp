@@ -1,0 +1,276 @@
+kit:
+  name: Vanilla
+  icon: END_CRYSTAL
+  arenaType: TERRAIN
+  firstTo: 1
+  speed: false
+  category: NORMAL
+  contents:
+    '0':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:respawn_anchor
+      count: 64
+      schema_version: 1
+    '1':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:obsidian
+      count: 64
+      schema_version: 1
+    '2':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:glowstone
+      count: 64
+      schema_version: 1
+    '3':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:end_crystal
+      count: 64
+      schema_version: 1
+    '4':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:totem_of_undying
+      count: 1
+      schema_version: 1
+    '5':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:netherite_sword
+      count: 1
+      components:
+        minecraft:enchantments: '{"minecraft:knockback":1,"minecraft:sharpness":5,"minecraft:sweeping_edge":3,"minecraft:unbreaking":3}'
+      schema_version: 1
+    '6':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:crossbow
+      count: 1
+      components:
+        minecraft:enchantments: '{"minecraft:multishot":1,"minecraft:quick_charge":3,"minecraft:unbreaking":3}'
+        minecraft:charged_projectiles: '[{components:{"minecraft:potion_contents":{potion:"minecraft:long_slow_falling"}},count:1,id:"minecraft:tipped_arrow"},{components:{"minecraft:intangible_projectile":{},"minecraft:potion_contents":{potion:"minecraft:long_slow_falling"}},count:1,id:"minecraft:tipped_arrow"},{components:{"minecraft:intangible_projectile":{},"minecraft:potion_contents":{potion:"minecraft:long_slow_falling"}},count:1,id:"minecraft:tipped_arrow"}]'
+      schema_version: 1
+    '7':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:golden_apple
+      count: 64
+      schema_version: 1
+    '8':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:ender_pearl
+      count: 16
+      schema_version: 1
+    '9':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:ender_pearl
+      count: 16
+      schema_version: 1
+    '10':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:ender_pearl
+      count: 16
+      schema_version: 1
+    '11':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:totem_of_undying
+      count: 1
+      schema_version: 1
+    '12':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:totem_of_undying
+      count: 1
+      schema_version: 1
+    '13':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:totem_of_undying
+      count: 1
+      schema_version: 1
+    '14':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:totem_of_undying
+      count: 1
+      schema_version: 1
+    '15':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:totem_of_undying
+      count: 1
+      schema_version: 1
+    '16':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:totem_of_undying
+      count: 1
+      schema_version: 1
+    '17':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:netherite_axe
+      count: 1
+      components:
+        minecraft:enchantments: '{"minecraft:efficiency":5,"minecraft:sharpness":5,"minecraft:unbreaking":3}'
+      schema_version: 1
+    '18':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:ender_pearl
+      count: 16
+      schema_version: 1
+    '19':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:ender_pearl
+      count: 16
+      schema_version: 1
+    '20':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:totem_of_undying
+      count: 1
+      schema_version: 1
+    '21':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:totem_of_undying
+      count: 1
+      schema_version: 1
+    '22':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:totem_of_undying
+      count: 1
+      schema_version: 1
+    '23':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:totem_of_undying
+      count: 1
+      schema_version: 1
+    '24':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:totem_of_undying
+      count: 1
+      schema_version: 1
+    '25':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:totem_of_undying
+      count: 1
+      schema_version: 1
+    '26':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:netherite_pickaxe
+      count: 1
+      components:
+        minecraft:enchantments: '{"minecraft:efficiency":5,"minecraft:unbreaking":3}'
+      schema_version: 1
+    '27':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:ender_pearl
+      count: 16
+      schema_version: 1
+    '28':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:ender_pearl
+      count: 16
+      schema_version: 1
+    '29':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:golden_apple
+      count: 64
+      schema_version: 1
+    '30':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:obsidian
+      count: 64
+      schema_version: 1
+    '31':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:end_crystal
+      count: 64
+      schema_version: 1
+    '32':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:experience_bottle
+      count: 64
+      schema_version: 1
+    '33':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:experience_bottle
+      count: 64
+      schema_version: 1
+    '34':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:tipped_arrow
+      count: 64
+      components:
+        minecraft:potion_contents: '{potion:"minecraft:long_slow_falling"}'
+      schema_version: 1
+    '35':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:shield
+      count: 1
+      components:
+        minecraft:enchantments: '{"minecraft:mending":1,"minecraft:unbreaking":3}'
+      schema_version: 1
+  armor:
+    '0':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:netherite_boots
+      count: 1
+      components:
+        minecraft:enchantments: '{"minecraft:depth_strider":3,"minecraft:feather_falling":4,"minecraft:mending":1,"minecraft:protection":4,"minecraft:soul_speed":3,"minecraft:unbreaking":3}'
+      schema_version: 1
+    '1':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:netherite_leggings
+      count: 1
+      components:
+        minecraft:enchantments: '{"minecraft:blast_protection":4,"minecraft:mending":1,"minecraft:swift_sneak":3,"minecraft:unbreaking":3}'
+      schema_version: 1
+    '2':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:netherite_chestplate
+      count: 1
+      components:
+        minecraft:enchantments: '{"minecraft:mending":1,"minecraft:protection":4,"minecraft:unbreaking":3}'
+      schema_version: 1
+    '3':
+      ==: org.bukkit.inventory.ItemStack
+      DataVersion: 4671
+      id: minecraft:netherite_helmet
+      count: 1
+      components:
+        minecraft:enchantments: '{"minecraft:aqua_affinity":1,"minecraft:mending":1,"minecraft:protection":4,"minecraft:respiration":3,"minecraft:unbreaking":3}'
+      schema_version: 1
+  offhand:
+    ==: org.bukkit.inventory.ItemStack
+    DataVersion: 4671
+    id: minecraft:totem_of_undying
+    count: 1
+    schema_version: 1
