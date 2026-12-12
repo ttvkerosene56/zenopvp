@@ -226,7 +226,6 @@ public final class KitEditorListener implements Listener {
             return;
         }
         KitEditing.begin(player, kit.name());
-        givePool(player, kit);
 
         Menu editor = new Menu(6, "§8Kit Editor §7(" + kit.name() + "§7)", true);
         ItemStack[] contents = plugin.playerKits().contents(player.getUniqueId(), kit);
@@ -405,17 +404,6 @@ public final class KitEditorListener implements Listener {
             case ARMOR_BOOTS -> name.endsWith("_BOOTS");
             default -> false;
         };
-    }
-
-    private void givePool(Player player, Kit kit) {
-        player.getInventory().clear();
-        ItemStack[] contents = kit.contents();
-        for (int i = 0; i < contents.length && i < 36; i++) {
-            if (contents[i] != null) {
-                player.getInventory().setItem(i, contents[i].clone());
-            }
-        }
-        player.updateInventory();
     }
 
     private static void addCount(Map<Material, Integer> counts, ItemStack item) {
