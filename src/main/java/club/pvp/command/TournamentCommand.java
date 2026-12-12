@@ -73,12 +73,15 @@ public final class TournamentCommand implements CommandExecutor, TabCompleter {
                 }
                 plugin.tournaments().broadcastJoin(sender);
             }
-            case "join" -> {
+            case "click" -> {
                 if (!(sender instanceof Player player)) {
-                    Msg.send(sender, "§cIn-game only.");
                     return true;
                 }
-                plugin.tournaments().join(player);
+                if (args.length < 2) {
+                    Msg.send(player, "§cYou can only join with the [Click to join] button in the broadcast message.");
+                    return true;
+                }
+                plugin.tournaments().joinClick(player, args[1]);
             }
             case "leave" -> {
                 if (!(sender instanceof Player player)) {
@@ -95,7 +98,7 @@ public final class TournamentCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return List.of("host", "start", "disband", "cancel", "broadcast", "join", "leave", "info").stream()
+            return List.of("host", "start", "disband", "cancel", "broadcast", "leave", "info").stream()
                     .filter(s -> s.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("host")) {

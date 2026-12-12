@@ -37,4 +37,4 @@ commands:
     usage: /discord
   tournament:
     description: Tournament system
-    usage: /tournament <host <kit> <size>|start|disband|cancel|broadcast|join|leave|info>
+    usage: /tournament <host <kit> <size>|start|disband|cancel|broadcast|leave|info>

@@ -34,6 +34,7 @@ public final class TournamentManager implements MatchManager.EndListener {
     private State state = State.IDLE;
     private Kit kit;
     private String hostName;
+    private String joinToken;
     private int targetSize;
     private int round;
     private BukkitTask roundTask;
@@ -62,6 +63,7 @@ public final class TournamentManager implements MatchManager.EndListener {
         state = State.JOINING;
         kit = k;
         hostName = name(sender);
+        joinToken = UUID.randomUUID().toString();
         targetSize = size;
         participants.clear();
         advancing.clear();
@@ -70,13 +72,9 @@ public final class TournamentManager implements MatchManager.EndListener {
         broadcastJoinMessage();
     }
 
-    public void join(Player player) {
-        if (state == State.IDLE) {
-            Msg.send(player, "§cNo tournament is open right now.");
-            return;
-        }
-        if (state == State.RUNNING) {
-            Msg.send(player, "§cThe tournament already started.");
+    public void joinClick(Player player, String token) {
+        if (state != State.JOINING || token == null || joinToken == null || !joinToken.equals(token)) {
+            Msg.send(player, "§cYou can only join with the [Click to join] button in the broadcast message.");
             return;
         }
         if (plugin.matches().get(player.getUniqueId()) != null) {
@@ -87,7 +85,7 @@ public final class TournamentManager implements MatchManager.EndListener {
             Msg.send(player, "§cYou already joined the tournament.");
             return;
         }
-        if (targetSize > 0 && participants.size() >= targetSize) {
+        if (participants.size() >= targetSize) {
             broadcastJoinMessage();
             broadcast("§eThe tournament is full — §f" + hostName + "§e can start it with §f/tournament start");
             return;
@@ -173,7 +171,7 @@ public final class TournamentManager implements MatchManager.EndListener {
                 "§e" + hostName + " §dis hosting a " + kit.display() + " tournament! §f("
                         + participants.size() + "/" + targetSize + ") ");
         TextComponent button = new TextComponent("§a§n[Click to join]");
-        button.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/tournament join"));
+        button.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/tournament click " + joinToken));
         button.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
                 TextComponent.fromLegacyText("§aClick to join the tournament!")));
         Bukkit.spigot().broadcast(message, button);
@@ -270,6 +268,7 @@ public final class TournamentManager implements MatchManager.EndListener {
         state = State.IDLE;
         kit = null;
         hostName = null;
+        joinToken = null;
         targetSize = 0;
         round = 0;
         participants.clear();
