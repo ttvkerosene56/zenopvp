@@ -57,7 +57,7 @@ public final class ArenaProtectionListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onCreeperSpawn(CreatureSpawnEvent event) {
-        if (event.getSpawnReason() != CreatureSpawnEvent.SpawnReason.SPAWN_EGG
+        if (event.getSpawnReason() != CreatureSpawnEvent.SpawnReason.SPAWNER_EGG
                 || !(event.getEntity() instanceof Creeper creeper)
                 || !inArena(event.getLocation())) {
             return;

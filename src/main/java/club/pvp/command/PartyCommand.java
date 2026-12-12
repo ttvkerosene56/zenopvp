@@ -53,12 +53,12 @@ public final class PartyCommand implements CommandExecutor, TabCompleter {
             case "invite" -> {
                 if (args.length < 2) {
                     Msg.send(player, "§cUsage: /party invite <player>");
-                    return;
+                    return true;
                 }
                 Player target = Bukkit.getPlayerExact(args[1]);
                 if (target == null) {
                     Msg.send(player, "§cThat player is not online.");
-                    return;
+                    return true;
                 }
                 if (!plugin.parties().invite(player, target)) {
                     Msg.send(player, "§cCould not invite. You must be a party leader and they must be online "
@@ -69,7 +69,7 @@ public final class PartyCommand implements CommandExecutor, TabCompleter {
                 UUID leader = findInviter(player.getUniqueId());
                 if (leader == null) {
                     Msg.send(player, "§cYou have no pending party invites.");
-                    return;
+                    return true;
                 }
                 if (plugin.parties().accept(player, leader)) {
                     plugin.lobby().refreshPartyItem(player);
@@ -95,10 +95,10 @@ public final class PartyCommand implements CommandExecutor, TabCompleter {
             case "kick" -> {
                 if (args.length < 2) {
                     Msg.send(player, "§cUsage: /party kick <player>");
-                    return;
+                    return true;
                 }
                 Player target = Bukkit.getPlayerExact(args[1]);
-                if (target == null || !plugin.parties().kick(player.getUniqueId(), target.getUniqueId())) {
+                if (target == null || !plugin.parties().kick(player, target.getUniqueId())) {
                     Msg.send(player, "§cCould not kick that player.");
                 }
             }
@@ -112,7 +112,7 @@ public final class PartyCommand implements CommandExecutor, TabCompleter {
             case "list" -> {
                 if (party == null) {
                     Msg.send(player, "§cYou are not in a party.");
-                    return;
+                    return true;
                 }
                 Msg.send(player, "§7Party (" + party.size() + "): §e"
                         + String.join(", ", party.memberNames()));

@@ -39,14 +39,14 @@ public final class Cosmetics {
                     new Pattern(DyeColor.YELLOW, PatternType.CIRCLE),
                     new Pattern(DyeColor.YELLOW, PatternType.STRIPE_MIDDLE)}),
             new ShieldDesign("Creeper", DyeColor.GREEN, new Pattern[]{
-                    new Pattern(DyeColor.BLACK, PatternType.CREEPER_CHARGE)}),
+                    new Pattern(DyeColor.BLACK, PatternType.valueOf("CREEPER_CHARGE"))}),
             new ShieldDesign("Shadow", DyeColor.BLACK, new Pattern[]{
                     new Pattern(DyeColor.GRAY, PatternType.GRADIENT),
                     new Pattern(DyeColor.WHITE, PatternType.RHOMBUS)}),
             new ShieldDesign("Kerosene's Golden Dusk", DyeColor.YELLOW, new Pattern[]{
                     new Pattern(DyeColor.ORANGE, PatternType.GRADIENT_UP),
                     new Pattern(DyeColor.YELLOW, PatternType.CIRCLE),
-                    new Pattern(DyeColor.RED, PatternType.HALF_BOTTOM)}));
+                    new Pattern(DyeColor.RED, PatternType.valueOf("HALF_BOTTOM"))}));
 
     private Cosmetics() {
     }
@@ -54,7 +54,8 @@ public final class Cosmetics {
     public static void applyTrim(ItemStack piece, TrimPreset preset) {
         ItemMeta meta = piece.getItemMeta();
         if (meta != null) {
-            meta.setTrim(new ArmorTrim(preset.material(), preset.pattern()));
+            ((org.bukkit.inventory.meta.ArmorMeta) meta).setTrim(
+                    new ArmorTrim(preset.material(), preset.pattern()));
             piece.setItemMeta(meta);
         }
     }

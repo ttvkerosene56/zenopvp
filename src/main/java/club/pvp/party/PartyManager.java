@@ -91,7 +91,7 @@ public final class PartyManager {
 
     public boolean kick(Player leader, UUID target) {
         Party party = byMember.get(leader);
-        if (party == null || !party.isLeader(leader) || !party.isMember(target)) {
+        if (party == null || !party.isLeader(leader.getUniqueId()) || !party.isMember(target)) {
             return false;
         }
         party.removeMember(target);

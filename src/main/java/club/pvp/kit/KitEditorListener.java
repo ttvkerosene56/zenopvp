@@ -258,8 +258,8 @@ public final class KitEditorListener implements Listener {
         }
         Cosmetics.TrimPreset preset = Cosmetics.TRIMS.get(index);
         return Items.build(preset.icon(), "§d§lArmor Trim: §e" + preset.name(),
-                List.of("§7Pattern: §e" + preset.pattern().name(),
-                        "§7Material: §e" + preset.material().name(),
+                List.of("§7Pattern: §e" + preset.pattern().getKey().getKey(),
+                        "§7Material: §e" + preset.material().getKey().getKey(),
                         "§eLeft-click for next, right-click for previous"), null, null);
     }
 

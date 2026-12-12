@@ -26,7 +26,7 @@ public final class Msg {
         cfg.set(path + ".pitch", loc.getPitch());
     }
 
-    public static Location readLocation(YamlConfiguration cfg, String path) {
+    public static Location readLocation(org.bukkit.configuration.ConfigurationSection cfg, String path) {
         String world = cfg.getString(path + ".world");
         if (world == null || Bukkit.getWorld(world) == null) {
             return null;

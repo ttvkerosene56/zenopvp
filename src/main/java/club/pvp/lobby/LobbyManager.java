@@ -149,7 +149,7 @@ public final class LobbyManager {
                         int z = Integer.parseInt(parts[2]);
                         world.getBlockAt(x, y, z).setBlockData(Bukkit.createBlockData(parts[3]));
                         restored++;
-                    } catch (IllegalArgumentException | NumberFormatException e) {
+                    } catch (IllegalArgumentException e) {
                         plugin.getLogger().warning("Skipped bad lobby snapshot entry: " + entry);
                     }
                 }

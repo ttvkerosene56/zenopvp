@@ -1,7 +1,7 @@
 package club.pvp.menu;
 
 import org.bukkit.Bukkit;
-import org.bukkit.InventoryType;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.Inventory;

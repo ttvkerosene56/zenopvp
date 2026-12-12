@@ -2,13 +2,16 @@ package club.pvp.kit;
 
 import club.pvp.PvpClubPlugin;
 import club.pvp.arena.ArenaType;
+import club.pvp.util.Items;
 import org.bukkit.Material;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
+import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionType;
 
 import java.io.File;
@@ -125,7 +128,12 @@ public final class KitManager {
         PotionMeta meta = (PotionMeta) potion.getItemMeta();
         meta.setBasePotionType(type);
         if (durationTicks != null) {
-            meta.setDurationOverride(durationTicks);
+            for (PotionEffect effect : type.getPotionEffects()) {
+                if (!effect.getType().isInstant()) {
+                    meta.addCustomEffect(new PotionEffect(effect.getType(), durationTicks,
+                            effect.getAmplifier(), effect.isAmbient(), effect.hasParticles(), effect.hasIcon()), true);
+                }
+            }
         }
         potion.setItemMeta(meta);
         return potion;
