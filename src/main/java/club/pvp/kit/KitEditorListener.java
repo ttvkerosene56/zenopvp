@@ -95,7 +95,7 @@ public final class KitEditorListener implements Listener {
                 }
             }
         } else {
-            int topSlot = 0;
+            int topSlot = 10;
             for (String name : QueueManager.topRow()) {
                 Kit kit = plugin.kits().get(name);
                 if (kit == null || kit.name().startsWith("sub:")) {
@@ -112,8 +112,8 @@ public final class KitEditorListener implements Listener {
             }
             if (vanilla != null && !vanilla.isSubtier() && !vanilla.isCustom()) {
                 placed.add(displayKey(vanilla));
-                bySlot.put(13, vanilla);
-                menu.item(13, selectIcon(vanilla, editLore));
+                bySlot.put(28, vanilla);
+                menu.item(28, selectIcon(vanilla, editLore));
             }
             Kit spear = plugin.kits().get("spearmace");
             if (spear == null) {
@@ -121,8 +121,8 @@ public final class KitEditorListener implements Listener {
             }
             if (spear != null && !spear.isSubtier() && !spear.isCustom()) {
                 placed.add(displayKey(spear));
-                bySlot.put(45, spear);
-                menu.item(45, selectIcon(spear, editLore));
+                bySlot.put(40, spear);
+                menu.item(40, selectIcon(spear, editLore));
             }
             for (Kit kit : plugin.kits().kits().values()) {
                 if (!kit.isSubtier() && !kit.isCustom() && !placed.contains(displayKey(kit))) {
@@ -151,8 +151,8 @@ public final class KitEditorListener implements Listener {
         if (kit == null || placed.contains(displayKey(kit))) {
             return;
         }
-        for (int slot = 0; slot < 54; slot++) {
-            if (slot == 13 || slot == 45 || slot == 49 || used.contains(slot)) {
+        for (int slot = 18; slot < 54; slot++) {
+            if (slot == 28 || slot == 40 || slot == 49 || used.contains(slot)) {
                 continue;
             }
             used.add(slot);
