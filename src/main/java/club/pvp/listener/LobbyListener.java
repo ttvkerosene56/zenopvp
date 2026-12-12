@@ -23,6 +23,7 @@ import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.ItemStack;
 
@@ -41,9 +42,15 @@ public final class LobbyListener implements Listener {
                 && player.getWalkSpeed() < 0.2f) {
             player.setWalkSpeed(0.2f);
         }
+        event.setJoinMessage("§a[+] §7" + player.getName());
         if (plugin.lobby().isLobbySet()) {
             plugin.lobby().toLobby(player);
         }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        event.setQuitMessage("§c[-] §7" + event.getPlayer().getName());
     }
 
     @EventHandler

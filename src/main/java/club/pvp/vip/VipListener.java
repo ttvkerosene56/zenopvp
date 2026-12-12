@@ -31,7 +31,8 @@ public final class VipListener implements Listener {
             player.getInventory().setItem(6, null);
             return;
         }
-        player.getInventory().setItem(3, windCharge());
+        player.getInventory().setItem(3, null);
+        player.getInventory().setItem(6, windCharge());
         giveElytra(player);
         player.updateInventory();
     }
@@ -78,9 +79,9 @@ public final class VipListener implements Listener {
             if (player.isOnline()
                     && plugin.lobby().isLobbyWorld(player.getWorld())
                     && plugin.matches().get(player.getUniqueId()) == null) {
-                ItemStack slot = player.getInventory().getItem(3);
+                ItemStack slot = player.getInventory().getItem(6);
                 if (slot == null || slot.getType() != Material.WIND_CHARGE) {
-                    player.getInventory().setItem(3, windCharge());
+                    player.getInventory().setItem(6, windCharge());
                     player.updateInventory();
                 }
             }
