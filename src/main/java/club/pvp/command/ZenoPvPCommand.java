@@ -18,6 +18,7 @@ import org.bukkit.entity.Player;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.logging.Level;
 
 public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
 
@@ -47,7 +48,12 @@ public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         Player player = sender instanceof Player p ? p : null;
-        handleAdmin(sender, player, args[0].toLowerCase(Locale.ROOT), args);
+        try {
+            handleAdmin(sender, player, args[0].toLowerCase(Locale.ROOT), args);
+        } catch (Throwable t) {
+            plugin.getLogger().log(Level.SEVERE, "[zpvp] Error while running /zpvp " + args[0], t);
+            Msg.send(sender, "§cInternal error while running that command — the real cause is now in the server console.");
+        }
         return true;
     }
 

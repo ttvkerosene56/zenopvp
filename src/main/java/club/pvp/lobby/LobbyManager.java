@@ -82,34 +82,40 @@ public final class LobbyManager {
         if (!regionSet()) {
             return -1;
         }
-        World world = lobbyPos1.getWorld();
-        int minX = Math.min(lobbyPos1.getBlockX(), lobbyPos2.getBlockX());
-        int maxX = Math.max(lobbyPos1.getBlockX(), lobbyPos2.getBlockX());
-        int minY = Math.max(world.getMinHeight(),
-                Math.min(lobbyPos1.getBlockY(), lobbyPos2.getBlockY()));
-        int maxY = Math.min(world.getMaxHeight() - 1,
-                Math.max(lobbyPos1.getBlockY(), lobbyPos2.getBlockY()));
-        int minZ = Math.min(lobbyPos1.getBlockZ(), lobbyPos2.getBlockZ());
-        int maxZ = Math.max(lobbyPos1.getBlockZ(), lobbyPos2.getBlockZ());
-        List<String> entries = new ArrayList<>();
-        for (int x = minX; x <= maxX; x++) {
-            for (int y = minY; y <= maxY; y++) {
-                for (int z = minZ; z <= maxZ; z++) {
-                    Block block = world.getBlockAt(x, y, z);
-                    entries.add(x + ":" + y + ":" + z + ":" + block.getBlockData().getAsString());
+        try {
+            World world = lobbyPos1.getWorld();
+            int minX = Math.min(lobbyPos1.getBlockX(), lobbyPos2.getBlockX());
+            int maxX = Math.max(lobbyPos1.getBlockX(), lobbyPos2.getBlockX());
+            int minY = Math.max(world.getMinHeight(),
+                    Math.min(lobbyPos1.getBlockY(), lobbyPos2.getBlockY()));
+            int maxY = Math.min(world.getMaxHeight() - 1,
+                    Math.max(lobbyPos1.getBlockY(), lobbyPos2.getBlockY()));
+            int minZ = Math.min(lobbyPos1.getBlockZ(), lobbyPos2.getBlockZ());
+            int maxZ = Math.max(lobbyPos1.getBlockZ(), lobbyPos2.getBlockZ());
+            List<String> entries = new ArrayList<>();
+            for (int x = minX; x <= maxX; x++) {
+                for (int y = minY; y <= maxY; y++) {
+                    for (int z = minZ; z <= maxZ; z++) {
+                        Block block = world.getBlockAt(x, y, z);
+                        entries.add(x + ":" + y + ":" + z + ":" + block.getBlockData().getAsString());
+                    }
                 }
             }
-        }
-        YamlConfiguration cfg = new YamlConfiguration();
-        cfg.set("world", world.getName());
-        cfg.set("blocks", entries);
-        try {
-            cfg.save(new File(plugin.getDataFolder(), BACKUP_FILE));
-        } catch (IOException e) {
-            plugin.getLogger().severe("Could not save lobby snapshot: " + e.getMessage());
+            YamlConfiguration cfg = new YamlConfiguration();
+            cfg.set("world", world.getName());
+            cfg.set("blocks", entries);
+            try {
+                cfg.save(new File(plugin.getDataFolder(), BACKUP_FILE));
+            } catch (IOException e) {
+                plugin.getLogger().severe("Could not save lobby snapshot: " + e.getMessage());
+                return -1;
+            }
+            return entries.size();
+        } catch (Throwable t) {
+            plugin.getLogger().log(java.util.logging.Level.SEVERE,
+                    "[zpvp] lobbybackup failed while scanning the region — full cause below", t);
             return -1;
         }
-        return entries.size();
     }
 
     public int restoreSnapshot(CommandSender reporter) {
@@ -120,7 +126,14 @@ public final class LobbyManager {
         if (!file.exists()) {
             return -1;
         }
-        YamlConfiguration cfg = YamlConfiguration.loadConfiguration(file);
+        YamlConfiguration cfg;
+        try {
+            cfg = YamlConfiguration.loadConfiguration(file);
+        } catch (Throwable t) {
+            plugin.getLogger().log(java.util.logging.Level.SEVERE,
+                    "[zpvp] lobbyrestore could not read " + BACKUP_FILE, t);
+            return -1;
+        }
         World world = Bukkit.getWorld(cfg.getString("world", ""));
         if (world == null) {
             return -2;
@@ -149,7 +162,7 @@ public final class LobbyManager {
                         int z = Integer.parseInt(parts[2]);
                         world.getBlockAt(x, y, z).setBlockData(Bukkit.createBlockData(parts[3]));
                         restored++;
-                    } catch (IllegalArgumentException e) {
+                    } catch (RuntimeException e) {
                         plugin.getLogger().warning("Skipped bad lobby snapshot entry: " + entry);
                     }
                 }
