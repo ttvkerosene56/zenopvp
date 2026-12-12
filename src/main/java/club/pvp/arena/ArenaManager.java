@@ -28,8 +28,9 @@ public final class ArenaManager {
     private static final int WALL_MARGIN = 5;
     private static final int WALL_THICKNESS = 2;
     private static final int ROOF_THICKNESS = 3;
-    private static final int NORMAL_WALL_MIN = 8;
-    private static final int NORMAL_WALL_MAX = 10;
+    private static final int NORMAL_WALL_MIN = 4;
+    private static final int NORMAL_WALL_MAX = 5;
+    private static final int NORMAL_BARRIER_HEIGHT = 20;
     private static final int TERRAIN_WALL_MIN = 14;
     private static final int TERRAIN_WALL_MAX = 16;
     private static final int TERRAIN_ROOF_HEIGHT = 50;
@@ -217,11 +218,9 @@ public final class ArenaManager {
                         world.getBlockAt(x + dx, y + dy, z + dz)
                                 .setBlockData(wallMaterial(t, x + dx, y - t.minY(), z + dz), false);
                     }
-                    if (terrain) {
-                        for (int y = t.minY() + h; y <= roofBase + dy + ROOF_THICKNESS; y++) {
-                            world.getBlockAt(x + dx, y + dy, z + dz)
-                                    .setBlockData(Material.BARRIER.createBlockData(), false);
-                        }
+                    for (int y = t.minY() + h; y <= roofBase + dy + ROOF_THICKNESS; y++) {
+                        world.getBlockAt(x + dx, y + dy, z + dz)
+                                .setBlockData(Material.BARRIER.createBlockData(), false);
                     }
                 } else {
                     for (int y = t.minY(); y <= t.maxY(); y++) {
@@ -240,8 +239,7 @@ public final class ArenaManager {
                     }
                     for (int y = 0; y < ROOF_THICKNESS; y++) {
                         world.getBlockAt(x + dx, roofBase + dy + y, z + dz)
-                                .setBlockData(terrain ? Material.BARRIER.createBlockData()
-                                        : wallMaterial(t, x + dx, 10 + y, z + dz), false);
+                                .setBlockData(Material.BARRIER.createBlockData(), false);
                     }
                 }
             }
@@ -292,7 +290,7 @@ public final class ArenaManager {
         if (t.type() == ArenaType.TERRAIN) {
             return t.minY() + TERRAIN_ROOF_HEIGHT;
         }
-        return Math.max(t.minY() + NORMAL_WALL_MIN - 2, t.maxY() + 1);
+        return t.minY() + NORMAL_BARRIER_HEIGHT;
     }
 
     private int shellTop(ArenaTemplate t) {
@@ -309,17 +307,22 @@ public final class ArenaManager {
         boolean terrain = t.type() == ArenaType.TERRAIN;
         int minH = terrain ? TERRAIN_WALL_MIN : NORMAL_WALL_MIN;
         int maxH = terrain ? TERRAIN_WALL_MAX : NORMAL_WALL_MAX;
-        int natural = minH + hash(x, z, 0) % (maxH - minH + 1);
-        if (terrain) {
-            return natural;
-        }
-        return Math.max(natural, roofOffset + 2 + hash(x, z, 1) % 2);
+        return minH + hash(x, z, 0) % (maxH - minH + 1);
     }
 
     private BlockData wallMaterial(ArenaTemplate t, int x, int y, int z) {
         if (t.type() != ArenaType.TERRAIN) {
             boolean pillar = ((x % 4) + 4) % 4 == 0 || ((z % 4) + 4) % 4 == 0;
-            return pillar ? Material.SPRUCE_LOG.createBlockData() : Material.COBBLESTONE.createBlockData();
+            if (pillar) {
+                return Material.STONE_BRICKS.createBlockData();
+            }
+            if (y <= 0) {
+                return Material.STONE_BRICKS.createBlockData();
+            }
+            if (y >= 3) {
+                return Material.STONE.createBlockData();
+            }
+            return Material.RED_WOOL.createBlockData();
         }
         int roll = hash(x, y, z) % 100;
         if (y < 8) {
