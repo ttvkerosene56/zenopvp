@@ -1,6 +1,6 @@
 package club.pvp.duel;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import club.pvp.kit.Kit;
 import club.pvp.menu.Menu;
 import club.pvp.util.Items;
@@ -29,7 +29,7 @@ import java.util.UUID;
 
 public final class DuelManager implements Listener {
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
     private final Map<UUID, Request> requests = new HashMap<>();
 
     private static final class Request {
@@ -46,7 +46,7 @@ public final class DuelManager implements Listener {
         }
     }
 
-    public DuelManager(PvpClubPlugin plugin) {
+    public DuelManager(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
     }
 

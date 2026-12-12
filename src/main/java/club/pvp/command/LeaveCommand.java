@@ -1,6 +1,6 @@
 package club.pvp.command;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import club.pvp.kit.KitEditing;
 import club.pvp.util.Msg;
 import org.bukkit.command.Command;
@@ -10,9 +10,9 @@ import org.bukkit.entity.Player;
 
 public final class LeaveCommand implements CommandExecutor {
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
 
-    public LeaveCommand(PvpClubPlugin plugin) {
+    public LeaveCommand(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
     }
 

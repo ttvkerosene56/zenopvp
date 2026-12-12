@@ -4,7 +4,7 @@ import club.pvp.arena.ArenaManager;
 import club.pvp.command.DuelCommand;
 import club.pvp.command.EloCommand;
 import club.pvp.command.LeaveCommand;
-import club.pvp.command.PvpClubCommand;
+import club.pvp.command.ZenoPvPCommand;
 import club.pvp.command.StatsCommand;
 import club.pvp.duel.DuelManager;
 import club.pvp.kit.KitEditorListener;
@@ -31,7 +31,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
 
-public final class PvpClubPlugin extends JavaPlugin {
+public final class ZenoPvPPlugin extends JavaPlugin {
 
     public static NamespacedKey ITEM_KEY;
 
@@ -53,7 +53,7 @@ public final class PvpClubPlugin extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        ITEM_KEY = new NamespacedKey(this, "pvpclub_item");
+        ITEM_KEY = new NamespacedKey(this, "zenopvp_item");
 
         saveDefaultConfig();
         settings = new Settings(this);
@@ -85,8 +85,8 @@ public final class PvpClubPlugin extends JavaPlugin {
         tuning.apply();
         getServer().getPluginManager().registerEvents(tuning, this);
 
-        PvpClubCommand main = new PvpClubCommand(this);
-        PluginCommand pc = getCommand("pvpclub");
+        ZenoPvPCommand main = new ZenoPvPCommand(this);
+        PluginCommand pc = getCommand("zenopvp");
         pc.setExecutor(main);
         pc.setTabCompleter(main);
 

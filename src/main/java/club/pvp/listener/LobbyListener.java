@@ -1,6 +1,6 @@
 package club.pvp.listener;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import club.pvp.kit.KitEditing;
 import club.pvp.util.Items;
 import org.bukkit.entity.ArmorStand;
@@ -28,9 +28,9 @@ import org.bukkit.inventory.ItemStack;
 
 public final class LobbyListener implements Listener {
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
 
-    public LobbyListener(PvpClubPlugin plugin) {
+    public LobbyListener(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
     }
 
@@ -67,11 +67,11 @@ public final class LobbyListener implements Listener {
     public void onInteract(PlayerInteractEvent event) {
         Player player = event.getPlayer();
         ItemStack item = event.getItem();
-        String id = item == null ? null : Items.id(item, PvpClubPlugin.ITEM_KEY);
+        String id = item == null ? null : Items.id(item, ZenoPvPPlugin.ITEM_KEY);
         if (id != null && id.equals("windcharge")) {
             return;
         }
-        if (inLobby(player) && !player.hasPermission("pvpclub.admin")) {
+        if (inLobby(player) && !player.hasPermission("zenopvp.admin")) {
             if (event.getAction() == Action.PHYSICAL || id == null) {
                 event.setCancelled(true);
                 return;
@@ -100,14 +100,14 @@ public final class LobbyListener implements Listener {
 
     @EventHandler
     public void onBlockBreak(BlockBreakEvent event) {
-        if (inLobby(event.getPlayer()) && !event.getPlayer().hasPermission("pvpclub.admin")) {
+        if (inLobby(event.getPlayer()) && !event.getPlayer().hasPermission("zenopvp.admin")) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler
     public void onBlockPlace(BlockPlaceEvent event) {
-        if (inLobby(event.getPlayer()) && !event.getPlayer().hasPermission("pvpclub.admin")) {
+        if (inLobby(event.getPlayer()) && !event.getPlayer().hasPermission("zenopvp.admin")) {
             event.setCancelled(true);
         }
     }
@@ -135,7 +135,7 @@ public final class LobbyListener implements Listener {
     }
 
     private boolean blockedEntityTouch(Player player, Entity entity) {
-        if (!inLobby(player) || player.hasPermission("pvpclub.admin")) {
+        if (!inLobby(player) || player.hasPermission("zenopvp.admin")) {
             return false;
         }
         return entity instanceof ItemFrame || entity instanceof GlowItemFrame || entity instanceof ArmorStand;
@@ -149,7 +149,7 @@ public final class LobbyListener implements Listener {
             return;
         }
         if (plugin.lobby().isLobbyWorld(player.getWorld())
-                && Items.id(event.getItemDrop().getItemStack(), PvpClubPlugin.ITEM_KEY) != null) {
+                && Items.id(event.getItemDrop().getItemStack(), ZenoPvPPlugin.ITEM_KEY) != null) {
             event.setCancelled(true);
         }
     }
@@ -159,7 +159,7 @@ public final class LobbyListener implements Listener {
         if (!(event.getEntity() instanceof Player player)) {
             return;
         }
-        if (inLobby(player) && !player.hasPermission("pvpclub.admin")) {
+        if (inLobby(player) && !player.hasPermission("zenopvp.admin")) {
             event.setCancelled(true);
         }
     }
@@ -175,7 +175,7 @@ public final class LobbyListener implements Listener {
             return;
         }
         ItemStack current = event.getCurrentItem();
-        if (current != null && Items.id(current, PvpClubPlugin.ITEM_KEY) != null) {
+        if (current != null && Items.id(current, ZenoPvPPlugin.ITEM_KEY) != null) {
             event.setCancelled(true);
             return;
         }

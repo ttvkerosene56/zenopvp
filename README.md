@@ -1,6 +1,6 @@
 # ZenoPvP
 
-PvP practice plugin for **Paper 1.21.11** (Java 21). Build with `mvn package` — produces `PvpClub.jar`.
+PvP practice plugin for **Paper 1.21.11** (Java 21). Build with `mvn package` — produces `ZenoPvP.jar`.
 
 ## Features
 

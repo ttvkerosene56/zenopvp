@@ -1,6 +1,6 @@
 package club.pvp.arena;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import club.pvp.util.Msg;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -34,7 +34,7 @@ public final class ArenaManager {
     private static final int NORMAL_GROUND_DEPTH = 15;
     private static final int TERRAIN_GROUND_DEPTH = 24;
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
     private final Map<String, ArenaTemplate> templates = new HashMap<>();
     private final Map<UUID, Draft> drafts = new HashMap<>();
     private final Map<Integer, Boolean> slots = new HashMap<>();
@@ -48,7 +48,7 @@ public final class ArenaManager {
         public Location spawnB;
     }
 
-    public ArenaManager(PvpClubPlugin plugin) {
+    public ArenaManager(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
         load();
     }

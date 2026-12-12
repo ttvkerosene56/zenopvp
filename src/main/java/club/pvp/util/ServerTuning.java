@@ -1,6 +1,6 @@
 package club.pvp.util;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import org.bukkit.Bukkit;
 import org.bukkit.GameRule;
 import org.bukkit.World;
@@ -15,9 +15,9 @@ import java.nio.file.Path;
 
 public final class ServerTuning implements Listener {
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
 
-    public ServerTuning(PvpClubPlugin plugin) {
+    public ServerTuning(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
     }
 

@@ -1,6 +1,6 @@
 package club.pvp.command;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import club.pvp.util.Msg;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
@@ -10,9 +10,9 @@ import org.bukkit.entity.Player;
 
 public final class DuelCommand implements CommandExecutor {
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
 
-    public DuelCommand(PvpClubPlugin plugin) {
+    public DuelCommand(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
     }
 

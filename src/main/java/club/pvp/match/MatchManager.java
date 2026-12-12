@@ -1,6 +1,6 @@
 package club.pvp.match;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import club.pvp.arena.ArenaInstance;
 import club.pvp.kit.Kit;
 import club.pvp.kit.KitEditing;
@@ -26,11 +26,11 @@ import java.util.UUID;
 
 public final class MatchManager {
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
     private final Map<UUID, Match> byPlayer = new HashMap<>();
     private final List<Match> matches = new ArrayList<>();
 
-    public MatchManager(PvpClubPlugin plugin) {
+    public MatchManager(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
         Bukkit.getScheduler().runTaskTimer(plugin, this::tickKitEffects, 20L, 30L);
     }
@@ -111,7 +111,7 @@ public final class MatchManager {
         spawnB.setYaw(yawTo(spawnB, spawnA));
 
         Scoreboard board = Bukkit.getScoreboardManager().getNewScoreboard();
-        Objective obj = board.registerNewObjective("pvpclub", Criteria.DUMMY, "§6§lPvP Club");
+        Objective obj = board.registerNewObjective("zenopvp", Criteria.DUMMY, "§6§lZenoPvP");
         obj.setDisplaySlot(DisplaySlot.SIDEBAR);
 
         List<Player> players = new ArrayList<>();
@@ -482,7 +482,7 @@ public final class MatchManager {
                     continue;
                 }
                 Scoreboard board = p.getScoreboard();
-                Objective obj = board.getObjective("pvpclub");
+                Objective obj = board.getObjective("zenopvp");
                 if (obj == null) {
                     continue;
                 }

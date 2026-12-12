@@ -1,6 +1,6 @@
 package club.pvp.ranked;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -14,13 +14,13 @@ import java.util.UUID;
 
 public final class EloManager {
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
     private final int defaultRating;
     private final int kFactor;
     private final int minRating;
     private final Map<UUID, Map<String, Integer>> ratings = new HashMap<>();
 
-    public EloManager(PvpClubPlugin plugin) {
+    public EloManager(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
         this.defaultRating = plugin.settings().eloDefaultRating();
         this.kFactor = plugin.settings().eloKFactor();

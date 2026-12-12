@@ -1,6 +1,6 @@
 package club.pvp.kit;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.ItemStack;
@@ -15,10 +15,10 @@ public final class PlayerKits {
 
     private static final int CONTENT_SLOTS = 36;
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
     private final Map<UUID, Map<String, Layout>> layouts = new HashMap<>();
 
-    public PlayerKits(PvpClubPlugin plugin) {
+    public PlayerKits(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
     }
 

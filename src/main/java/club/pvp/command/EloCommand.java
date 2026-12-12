@@ -1,6 +1,6 @@
 package club.pvp.command;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import club.pvp.kit.Kit;
 import club.pvp.util.Msg;
 import org.bukkit.Bukkit;
@@ -21,9 +21,9 @@ public final class EloCommand implements CommandExecutor, TabCompleter {
 
     private static final int TOP_LIMIT = 10;
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
 
-    public EloCommand(PvpClubPlugin plugin) {
+    public EloCommand(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
     }
 

@@ -1,6 +1,6 @@
 package club.pvp.stats;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -14,11 +14,11 @@ import java.util.UUID;
 
 public final class StatsManager {
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
     private final YamlConfiguration cfg;
     private final File file;
 
-    public StatsManager(PvpClubPlugin plugin) {
+    public StatsManager(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
         this.file = new File(plugin.getDataFolder(), "stats.yml");
         this.cfg = YamlConfiguration.loadConfiguration(file);

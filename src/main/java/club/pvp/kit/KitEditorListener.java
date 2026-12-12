@@ -1,6 +1,6 @@
 package club.pvp.kit;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import club.pvp.menu.Menu;
 import club.pvp.util.Items;
 import club.pvp.util.Msg;
@@ -38,11 +38,11 @@ public final class KitEditorListener implements Listener {
     private static final int RESET_SLOT = 53;
     private static final Material FILLER = Material.GRAY_STAINED_GLASS_PANE;
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
     private final Map<UUID, Integer> pendingTrim = new HashMap<>();
     private final Map<UUID, Integer> pendingShield = new HashMap<>();
 
-    public KitEditorListener(PvpClubPlugin plugin) {
+    public KitEditorListener(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
     }
 
@@ -69,7 +69,7 @@ public final class KitEditorListener implements Listener {
             ItemMeta meta = icon.getItemMeta();
             meta.setLore(List.of(
                     "§7Arena: §e" + kit.arenaType().display(),
-                    player.hasPermission("pvpclub.admin")
+                    player.hasPermission("zenopvp.admin")
                             ? "§eClick to edit the global kit"
                             : "§eClick to edit your own loadout"));
             icon.setItemMeta(meta);
@@ -102,7 +102,7 @@ public final class KitEditorListener implements Listener {
             Msg.send(player, "§cYou cannot edit kits right now.");
             return;
         }
-        boolean admin = player.hasPermission("pvpclub.admin");
+        boolean admin = player.hasPermission("zenopvp.admin");
         KitEditing.begin(player, kit.name());
         giveCatalog(player);
 
@@ -129,10 +129,10 @@ public final class KitEditorListener implements Listener {
         }
         editor.fill(Items.build(FILLER, " ", null, null, null));
         editor.item(CANCEL_SLOT, Items.build(Material.BARRIER, "§c§lCancel",
-                List.of("§7Discard changes"), "editor_cancel", PvpClubPlugin.ITEM_KEY));
+                List.of("§7Discard changes"), "editor_cancel", ZenoPvPPlugin.ITEM_KEY));
         editor.item(SAVE_SLOT, Items.build(Material.LIME_DYE, "§a§lSave Kit",
                 List.of(admin ? "§7Save this layout for everyone" : "§7Save your own loadout"),
-                "editor_save", PvpClubPlugin.ITEM_KEY));
+                "editor_save", ZenoPvPPlugin.ITEM_KEY));
         if (!admin) {
             boolean vip = plugin.ranks().rank(player.getUniqueId()) == Rank.VIP;
             pendingTrim.put(player.getUniqueId(), vip ? plugin.playerKits().trimIndex(player.getUniqueId(), kit.name()) : -1);
@@ -140,7 +140,7 @@ public final class KitEditorListener implements Listener {
             editor.item(TRIM_SLOT, trimButton(player));
             editor.item(SHIELD_SLOT, shieldButton(player));
             editor.item(RESET_SLOT, Items.build(Material.RED_WOOL, "§c§lReset to Default",
-                    List.of("§7Go back to the default kit layout"), "editor_reset", PvpClubPlugin.ITEM_KEY));
+                    List.of("§7Go back to the default kit layout"), "editor_reset", ZenoPvPPlugin.ITEM_KEY));
         }
 
         editor.onClick((event) -> handleEditorClick(player, kit, event));
@@ -169,7 +169,7 @@ public final class KitEditorListener implements Listener {
             saveEditor(player, kit, event);
             return;
         }
-        boolean admin = player.hasPermission("pvpclub.admin");
+        boolean admin = player.hasPermission("zenopvp.admin");
         if ((slot == TRIM_SLOT || slot == SHIELD_SLOT) && !admin) {
             event.setCancelled(true);
             if (plugin.ranks().rank(player.getUniqueId()) != Rank.VIP) {
@@ -230,7 +230,7 @@ public final class KitEditorListener implements Listener {
             ItemStack it = event.getInventory().getItem(ARMOR_HELMET + i);
             armor[i] = it == null || FILLER == it.getType() ? null : it.clone();
         }
-        boolean admin = player.hasPermission("pvpclub.admin");
+        boolean admin = player.hasPermission("zenopvp.admin");
         if (admin) {
             kit.setContents(contents);
             kit.setArmor(armor);

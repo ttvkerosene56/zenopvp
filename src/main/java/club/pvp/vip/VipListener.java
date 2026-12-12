@@ -1,6 +1,6 @@
 package club.pvp.vip;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import club.pvp.kit.Kit;
 import club.pvp.kit.KitEditing;
 import club.pvp.util.Items;
@@ -18,9 +18,9 @@ import java.util.List;
 
 public final class VipListener implements Listener {
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
 
-    public VipListener(PvpClubPlugin plugin) {
+    public VipListener(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
         Bukkit.getScheduler().runTaskTimer(plugin, this::enforceLobbyElytra, 20L, 20L);
     }
@@ -126,6 +126,6 @@ public final class VipListener implements Listener {
         return Items.build(Material.WIND_CHARGE, "§b§lWind Charge",
                 List.of("§7Throw it to launch yourself", "§7and friends around the lobby",
                         "§7Never runs out!"),
-                "windcharge", PvpClubPlugin.ITEM_KEY);
+                "windcharge", ZenoPvPPlugin.ITEM_KEY);
     }
 }

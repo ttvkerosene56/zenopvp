@@ -1,6 +1,6 @@
 package club.pvp.listener;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Creeper;
@@ -15,9 +15,9 @@ import org.bukkit.event.entity.EntityExplodeEvent;
 
 public final class ArenaProtectionListener implements Listener {
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
 
-    public ArenaProtectionListener(PvpClubPlugin plugin) {
+    public ArenaProtectionListener(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
     }
 

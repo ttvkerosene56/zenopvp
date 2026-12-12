@@ -1,6 +1,6 @@
 package club.pvp.command;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import club.pvp.party.Party;
 import club.pvp.util.Msg;
 import org.bukkit.Bukkit;
@@ -19,9 +19,9 @@ public final class PartyCommand implements CommandExecutor, TabCompleter {
     private static final List<String> SUBS = List.of("create", "invite", "accept", "deny", "leave",
             "kick", "disband", "list");
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
 
-    public PartyCommand(PvpClubPlugin plugin) {
+    public PartyCommand(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
     }
 

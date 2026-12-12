@@ -1,6 +1,6 @@
 package club.pvp.kit;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import club.pvp.arena.ArenaType;
 import club.pvp.util.Items;
 import org.bukkit.Material;
@@ -22,10 +22,10 @@ import java.util.Map;
 
 public final class KitManager {
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
     private final Map<String, Kit> kits = new LinkedHashMap<>();
 
-    public KitManager(PvpClubPlugin plugin) {
+    public KitManager(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
         load();
         int before = kits.size();
@@ -145,7 +145,7 @@ public final class KitManager {
 
     public static ItemStack goldenHead(int amount) {
         ItemStack head = Items.build(Material.PLAYER_HEAD, "§6Golden Head",
-                List.of("§7Right-click to eat", "§8UHC golden head"), "goldenhead", PvpClubPlugin.ITEM_KEY);
+                List.of("§7Right-click to eat", "§8UHC golden head"), "goldenhead", ZenoPvPPlugin.ITEM_KEY);
         head.setAmount(Math.max(1, amount));
         return head;
     }

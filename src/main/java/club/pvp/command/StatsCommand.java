@@ -1,6 +1,6 @@
 package club.pvp.command;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import club.pvp.kit.Kit;
 import club.pvp.menu.Menu;
 import club.pvp.util.Msg;
@@ -21,9 +21,9 @@ import java.util.UUID;
 
 public final class StatsCommand implements CommandExecutor, org.bukkit.command.TabCompleter {
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
 
-    public StatsCommand(PvpClubPlugin plugin) {
+    public StatsCommand(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
     }
 

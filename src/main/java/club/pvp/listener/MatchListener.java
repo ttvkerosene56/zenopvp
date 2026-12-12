@@ -1,6 +1,6 @@
 package club.pvp.listener;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import club.pvp.kit.KitEditing;
 import club.pvp.match.Match;
 import club.pvp.util.Items;
@@ -21,9 +21,9 @@ import org.bukkit.potion.PotionEffectType;
 
 public final class MatchListener implements Listener {
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
 
-    public MatchListener(PvpClubPlugin plugin) {
+    public MatchListener(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
     }
 
@@ -51,7 +51,7 @@ public final class MatchListener implements Listener {
             return;
         }
         ItemStack item = event.getItem();
-        if (item == null || !"goldenhead".equals(Items.id(item, PvpClubPlugin.ITEM_KEY))) {
+        if (item == null || !"goldenhead".equals(Items.id(item, ZenoPvPPlugin.ITEM_KEY))) {
             return;
         }
         event.setCancelled(true);

@@ -1,6 +1,6 @@
 package club.pvp.lobby;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import club.pvp.party.Party;
 import club.pvp.util.Items;
 import club.pvp.util.Msg;
@@ -27,13 +27,13 @@ public final class LobbyManager {
     private static final String BACKUP_FILE = "lobbybackup.yml";
     private static final int RESTORE_BLOCKS_PER_TICK = 5000;
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
     private Location lobbySpawn;
     private boolean restoring;
     private Location lobbyPos1;
     private Location lobbyPos2;
 
-    public LobbyManager(PvpClubPlugin plugin) {
+    public LobbyManager(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
         YamlConfiguration cfg = YamlConfiguration.loadConfiguration(new File(plugin.getDataFolder(), "config.yml"));
         lobbySpawn = Msg.readLocation(cfg, "lobby.spawn");
@@ -230,7 +230,7 @@ public final class LobbyManager {
         player.getInventory().setItem(0, plugin.queues().queueItem());
         player.getInventory().setItem(1, plugin.queues().rankedQueueItem());
         player.getInventory().setItem(2, Items.build(Material.WRITABLE_BOOK, "§6§lKit Editor",
-                List.of("§7Edit your kits", "§7Right-click to open"), "editor", PvpClubPlugin.ITEM_KEY));
+                List.of("§7Edit your kits", "§7Right-click to open"), "editor", ZenoPvPPlugin.ITEM_KEY));
         refreshPartyItem(player);
         plugin.vip().applyLobbyCosmetics(player);
     }
@@ -243,11 +243,11 @@ public final class LobbyManager {
         ItemStack item;
         if (party == null) {
             item = Items.build(Material.GOAT_HORN, "§6§lCreate a Party",
-                    List.of("§7You are not in a party", "§7Right-click to create one"), "party", PvpClubPlugin.ITEM_KEY);
+                    List.of("§7You are not in a party", "§7Right-click to create one"), "party", ZenoPvPPlugin.ITEM_KEY);
         } else {
             item = Items.build(Material.LECTERN, "§6§lYour Party §7(" + party.size() + ")",
                     List.of("§7Members: §e" + String.join(", ", party.memberNames()),
-                            "§7Right-click to manage"), "party", PvpClubPlugin.ITEM_KEY);
+                            "§7Right-click to manage"), "party", ZenoPvPPlugin.ITEM_KEY);
             ItemMeta meta = item.getItemMeta();
             meta.addEnchant(org.bukkit.enchantments.Enchantment.UNBREAKING, 1, true);
             meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS);

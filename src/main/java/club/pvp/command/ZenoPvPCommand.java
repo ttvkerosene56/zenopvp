@@ -1,6 +1,6 @@
 package club.pvp.command;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import club.pvp.arena.ArenaType;
 import club.pvp.arena.ArenaManager;
 import club.pvp.util.Msg;
@@ -16,14 +16,14 @@ import org.bukkit.entity.Player;
 import java.util.List;
 import java.util.Locale;
 
-public final class PvpClubCommand implements CommandExecutor, TabCompleter {
+public final class ZenoPvPCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> ADMIN = List.of("setlobby", "lobbypos1", "lobbypos2", "lobbybackup", "lobbyrestore",
             "pos1", "pos2", "spawn", "createtemplate", "createkit", "templates", "kits", "instances", "vip", "unvip");
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
 
-    public PvpClubCommand(PvpClubPlugin plugin) {
+    public ZenoPvPCommand(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
     }
 
@@ -38,7 +38,7 @@ public final class PvpClubCommand implements CommandExecutor, TabCompleter {
             }
             return true;
         }
-        if (!sender.hasPermission("pvpclub.admin")) {
+        if (!sender.hasPermission("zenopvp.admin")) {
             Msg.send(sender, "§cNo permission.");
             return true;
         }
@@ -246,7 +246,7 @@ public final class PvpClubCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (!sender.hasPermission("pvpclub.admin")) {
+        if (!sender.hasPermission("zenopvp.admin")) {
             return List.of();
         }
         if (args.length == 1) {

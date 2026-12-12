@@ -1,6 +1,6 @@
 package club.pvp.vip;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -12,10 +12,10 @@ import java.util.UUID;
 
 public final class RankManager {
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
     private final Map<UUID, Rank> ranks = new HashMap<>();
 
-    public RankManager(PvpClubPlugin plugin) {
+    public RankManager(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
         load();
     }

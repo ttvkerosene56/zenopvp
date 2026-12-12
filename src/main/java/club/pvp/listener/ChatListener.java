@@ -1,6 +1,6 @@
 package club.pvp.listener;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import club.pvp.vip.Rank;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
@@ -12,16 +12,16 @@ import org.bukkit.event.Listener;
 
 public final class ChatListener implements Listener {
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
 
-    public ChatListener(PvpClubPlugin plugin) {
+    public ChatListener(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
     }
 
     @EventHandler
     public void onChat(AsyncChatEvent event) {
         Player player = event.getPlayer();
-        boolean admin = player.isOp() || player.hasPermission("pvpclub.admin");
+        boolean admin = player.isOp() || player.hasPermission("zenopvp.admin");
         boolean vip = plugin.ranks().rank(player.getUniqueId()) == Rank.VIP;
         event.renderer((source, displayName, message, viewer) -> {
             Component name = displayName;

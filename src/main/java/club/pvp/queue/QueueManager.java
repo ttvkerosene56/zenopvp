@@ -1,6 +1,6 @@
 package club.pvp.queue;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import club.pvp.kit.Kit;
 import club.pvp.kit.KitManager;
 import club.pvp.menu.Menu;
@@ -28,13 +28,13 @@ public final class QueueManager {
     private static final List<String> SUB_ORDER = List.of(
             "sub:speed", "sub:diasmp", "sub:bow", "sub:creeper", "sub:bedpvp", "sub:diamondcrystal", "sub:ogv");
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
     private final Map<UUID, List<String>> soloQueue = new HashMap<>();
     private final Map<UUID, List<String>> rankedQueue = new HashMap<>();
     private final Map<UUID, Boolean> subtierView = new HashMap<>();
     private final Map<UUID, Boolean> cartHigh = new HashMap<>();
 
-    public QueueManager(PvpClubPlugin plugin) {
+    public QueueManager(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
     }
 
@@ -350,11 +350,11 @@ public final class QueueManager {
 
     public ItemStack rankedQueueItem() {
         return Items.build(Material.GOLDEN_SWORD, "§6§lRanked Duels", List.of("§7Right-click to open",
-                "§7the ranked queue", "§7Win and lose ELO in every", "§7ranked 1v1"), "rankedqueue", PvpClubPlugin.ITEM_KEY);
+                "§7the ranked queue", "§7Win and lose ELO in every", "§7ranked 1v1"), "rankedqueue", ZenoPvPPlugin.ITEM_KEY);
     }
 
     public ItemStack queueItem() {
         return Items.build(Material.IRON_SWORD, "§6§lQueue Duels", List.of("§7Right-click to open",
-                "§7the duels queue", "§7Click a gamemode to queue,", "§7click it again to leave"), "queue", PvpClubPlugin.ITEM_KEY);
+                "§7the duels queue", "§7Click a gamemode to queue,", "§7click it again to leave"), "queue", ZenoPvPPlugin.ITEM_KEY);
     }
 }

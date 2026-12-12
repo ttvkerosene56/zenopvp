@@ -1,6 +1,6 @@
 package club.pvp.party;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import club.pvp.kit.Kit;
 import club.pvp.menu.Menu;
 import club.pvp.util.Items;
@@ -26,9 +26,9 @@ public final class PartyListener {
     private static final int[] RED_SLOTS = {5, 6, 7, 14, 15, 16, 23, 24, 25, 32, 33, 34, 41, 42, 43, 50, 51, 52};
     private static final int[] FFA_SLOTS = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 23, 24, 25};
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
 
-    public PartyListener(PvpClubPlugin plugin) {
+    public PartyListener(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
     }
 

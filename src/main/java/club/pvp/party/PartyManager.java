@@ -1,6 +1,6 @@
 package club.pvp.party;
 
-import club.pvp.PvpClubPlugin;
+import club.pvp.ZenoPvPPlugin;
 import club.pvp.util.Msg;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -16,10 +16,10 @@ public final class PartyManager {
 
     private static final long INVITE_EXPIRY_MS = 60_000L;
 
-    private final PvpClubPlugin plugin;
+    private final ZenoPvPPlugin plugin;
     private final Map<UUID, Party> byMember = new HashMap<>();
 
-    public PartyManager(PvpClubPlugin plugin) {
+    public PartyManager(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
     }
 
