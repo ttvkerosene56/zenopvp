@@ -86,11 +86,10 @@ public final class TournamentManager implements MatchManager.EndListener {
             return;
         }
         if (participants.size() >= targetSize) {
-            broadcastJoinMessage();
             broadcast("§eThe tournament is full — §f" + hostName + "§e can start it with §f/tournament start");
             return;
         }
-        broadcastJoinMessage();
+        Msg.send(player, "§eYou joined the tournament §7(" + participants.size() + "/" + targetSize + ")");
     }
 
     public void leave(Player player) {
@@ -98,7 +97,7 @@ public final class TournamentManager implements MatchManager.EndListener {
             Msg.send(player, "§cYou are not in the tournament lobby.");
             return;
         }
-        broadcastJoinMessage();
+        Msg.send(player, "§eYou left the tournament §7(" + participants.size() + "/" + targetSize + ")");
     }
 
     public void start(CommandSender sender) {

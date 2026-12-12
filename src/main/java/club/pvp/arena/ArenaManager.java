@@ -208,9 +208,12 @@ public final class ArenaManager {
             b = new Location(world, placement.spawnB()[0],
                     placement.spawnB()[1] + drop, placement.spawnB()[2]);
         } else if (type == ArenaType.TERRAIN) {
-            int ay = groundY + floor + 1;
-            a = new Location(world, cx + TERRAIN_SPAWN_OFFSET, ay, cz - TERRAIN_SPAWN_OFFSET);
-            b = new Location(world, cx - TERRAIN_SPAWN_OFFSET, ay, cz + TERRAIN_SPAWN_OFFSET);
+            int[] spotA = terrainSpawnSpot(schem, cx + TERRAIN_SPAWN_OFFSET, cz - TERRAIN_SPAWN_OFFSET,
+                    minX, minZ, sizeX, sizeZ);
+            int[] spotB = terrainSpawnSpot(schem, cx - TERRAIN_SPAWN_OFFSET, cz + TERRAIN_SPAWN_OFFSET,
+                    minX, minZ, sizeX, sizeZ);
+            a = new Location(world, spotA[0] + 0.5, groundY + spotA[1] + 1, spotA[2] + 0.5);
+            b = new Location(world, spotB[0] + 0.5, groundY + spotB[1] + 1, spotB[2] + 0.5);
         } else {
             int openCenter = -1;
             for (int r = 0; r < sizeX && openCenter < 0; r++) {
@@ -246,6 +249,38 @@ public final class ArenaManager {
                 minX, groundY, minZ, maxX, groundY + schem.height() - 1, maxZ, a, b, schem));
         plugin.getLogger().info("Registered schematic arena '" + name + "' (" + type.display()
                 + ", " + sizeX + "x" + schem.height() + "x" + sizeZ + ").");
+    }
+
+    private int[] terrainSpawnSpot(Schematic schem, int wantX, int wantZ, int minX, int minZ,
+                                   int sizeX, int sizeZ) {
+        for (int r = 0; r <= 8; r++) {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) {
+                        continue;
+                    }
+                    int px = wantX + dx;
+                    int pz = wantZ + dz;
+                    if (px < minX || px > minX + sizeX - 1 || pz < minZ || pz > minZ + sizeZ - 1) {
+                        continue;
+                    }
+                    int surface = schem.surfaceY(px - minX, pz - minZ);
+                    if (surface < 0) {
+                        continue;
+                    }
+                    Material top = schem.materialAt(px - minX, surface, pz - minZ);
+                    if (top == Material.LAVA || top == Material.WATER) {
+                        continue;
+                    }
+                    if (schem.materialAt(px - minX, surface + 1, pz - minZ) == Material.AIR
+                            && schem.materialAt(px - minX, surface + 2, pz - minZ) == Material.AIR) {
+                        return new int[]{px, surface};
+                    }
+                }
+            }
+        }
+        int fallback = Math.max(0, schem.surfaceY(wantX - minX, wantZ - minZ));
+        return new int[]{wantX, fallback};
     }
 
     private boolean spawnable(Schematic schem, int x, int z, int floor) {

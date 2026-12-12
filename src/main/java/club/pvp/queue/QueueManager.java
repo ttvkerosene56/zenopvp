@@ -191,13 +191,15 @@ public final class QueueManager {
         }
         ItemStack icon = kits.iconItem(kit);
         org.bukkit.inventory.meta.ItemMeta meta = icon.getItemMeta();
-        meta.setDisplayName(ht ? "§bCart §8[§7LT §8| §aHT§8]" : "§bCart §8[§aLT §8| §7HT§8]");
+        boolean queued = mine != null && mine.stream().anyMatch(k -> k.equalsIgnoreCase(rankOn ? "cart" : kit.name()));
+        meta.setDisplayName((ht ? "§bCart §8[§7LT §8| §aHT§8]" : "§bCart §8[§aLT §8| §7HT§8]")
+                + (queued ? " §1(Queued)" : ""));
         List<String> lore = new ArrayList<>();
         if (!plugin.arenas().hasTemplate(kit.arenaType())) {
             lore.add("§cTemporarily disabled");
         } else {
             int active = poolQueued(rankOn ? rankedQueue : soloQueue, rankOn ? "cart" : kit.name());
-            lore.add("§a● §f" + active + " active players");
+            lore.add("§a● §f" + active + " §7active players");
             if (rankOn) {
                 lore.add("§7Tier auto: §bLT §7under 1500, §bHT §7at 1500+");
             } else {
@@ -220,10 +222,8 @@ public final class QueueManager {
         }
         String key = rankOn ? kit.eloKey() : kit.name();
         boolean queuedByMe = mine != null && mine.stream().anyMatch(k -> k.equalsIgnoreCase(key));
-        List<String> lore = new ArrayList<>();
-        lore.add("§a● §f" + poolQueued(rankOn ? rankedQueue : soloQueue, key) + " active players");
-        lore.add(queuedByMe ? "§cClick to leave" : "§aClick to queue");
-        meta.setLore(lore);
+        meta.setDisplayName("§f" + kit.display() + (queuedByMe ? " §1(Queued)" : ""));
+        meta.setLore(List.of("§a● §f" + poolQueued(rankOn ? rankedQueue : soloQueue, key) + " §7active players"));
         icon.setItemMeta(meta);
         return KitLayout.clean(icon);
     }
@@ -286,6 +286,9 @@ public final class QueueManager {
         }
         String displayName = item.hasItemMeta() && item.getItemMeta().hasDisplayName()
                 ? item.getItemMeta().getDisplayName().replaceAll("§.", "") : null;
+        if (displayName != null && displayName.endsWith(" (Queued)")) {
+            displayName = displayName.substring(0, displayName.length() - " (Queued)".length());
+        }
         if (displayName != null && displayName.startsWith("Cart [")) {
             if (ranked) {
                 if (event.getClick().isRightClick()) {

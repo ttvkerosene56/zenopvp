@@ -27,6 +27,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 public final class MatchManager {
@@ -35,6 +36,7 @@ public final class MatchManager {
     private final Map<UUID, Match> byPlayer = new HashMap<>();
     private final List<Match> matches = new ArrayList<>();
     private final List<EndListener> endListeners = new ArrayList<>();
+    private final Set<UUID> pending = new HashSet<>();
 
     public interface EndListener {
         void onMatchEnd(Match match, int winnerTeam);
@@ -104,7 +106,7 @@ public final class MatchManager {
                 return false;
             }
             for (UUID id : team) {
-                if (byPlayer.containsKey(id)) {
+                if (byPlayer.containsKey(id) || pending.contains(id)) {
                     return false;
                 }
             }
@@ -119,6 +121,30 @@ public final class MatchManager {
         }
         matches.add(match);
 
+        for (List<UUID> team : teams) {
+            for (UUID id : team) {
+                pending.add(id);
+                Player p = Bukkit.getPlayer(id);
+                if (p != null && p.isOnline()) {
+                    p.sendTitle("§fMatch Found", "§7", 5, 50, 10);
+                    p.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 60, 0, false, false, false));
+                }
+            }
+        }
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> beginMatch(match), 60L);
+        return true;
+    }
+
+    private void beginMatch(Match match) {
+        for (List<UUID> team : match.teams()) {
+            for (UUID id : team) {
+                pending.remove(id);
+            }
+        }
+        if (match.isEnded()) {
+            return;
+        }
+        ArenaInstance instance = match.instance();
         Location spawnA = instance.spawnA().add(0.5, 1, 0.5);
         Location spawnB = instance.spawnB().add(0.5, 1, 0.5);
         spawnA.setYaw(yawTo(spawnA, spawnB));
@@ -129,8 +155,8 @@ public final class MatchManager {
         obj.setDisplaySlot(DisplaySlot.SIDEBAR);
 
         List<Player> players = new ArrayList<>();
-        for (int t = 0; t < teams.size(); t++) {
-            placeTeam(match, teams.get(t), t % 2 == 0 ? spawnA : spawnB, board, players);
+        for (int t = 0; t < match.teams().size(); t++) {
+            placeTeam(match, match.teams().get(t), t % 2 == 0 ? spawnA : spawnB, board, players);
         }
 
         updateScoreboard(match);
@@ -143,7 +169,6 @@ public final class MatchManager {
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> countdownTick(match, players, 2), 20L);
         BukkitTask timeout = plugin.getServer().getScheduler().runTaskLater(plugin,
                 () -> end(match, -1), 20L * plugin.settings().matchDurationSeconds());
-        return true;
     }
 
     private void placeTeam(Match match, List<UUID> team, Location base, Scoreboard board, List<Player> out) {
