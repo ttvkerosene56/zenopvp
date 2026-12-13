@@ -4,6 +4,7 @@ import club.pvp.ZenoPvPPlugin;
 import club.pvp.arena.ArenaInstance;
 import club.pvp.kit.Kit;
 import club.pvp.kit.KitEditing;
+import club.pvp.ranked.EloTier;
 import club.pvp.util.Msg;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -598,14 +599,23 @@ public final class MatchManager {
                 && match.teams().get(1).size() == 1) {
             UUID winnerId = match.teams().get(winnerTeam).get(0);
             UUID loserId = match.teams().get(winnerTeam == 0 ? 1 : 0).get(0);
-            int[] result = plugin.elo().applyResult(winnerId, loserId, match.kit().eloKey());
+            String eloKey = match.kit().eloKey();
+            int oldWinner = plugin.elo().rating(winnerId, eloKey);
+            int oldLoser = plugin.elo().rating(loserId, eloKey);
+            int[] result = plugin.elo().applyResult(winnerId, loserId, eloKey);
             Player winner = Bukkit.getPlayer(winnerId);
             Player loser = Bukkit.getPlayer(loserId);
             if (winner != null) {
-                Msg.send(winner, "§6ELO: §a+" + result[0] + " §7(§e" + result[1] + "§7)");
+                Msg.send(winner, "§6ELO: §a+" + result[0] + " §7(§e" + result[1] + "§7) §7[" + EloTier.of(result[1]).tag() + "§7]");
+                if (EloTier.of(result[1]).min() > EloTier.of(oldWinner).min()) {
+                    Msg.send(winner, "§6§lTier up! §eYou are now " + EloTier.of(result[1]).tag() + "§e!");
+                }
             }
             if (loser != null) {
-                Msg.send(loser, "§6ELO: §c-" + result[2] + " §7(§e" + result[3] + "§7)");
+                Msg.send(loser, "§6ELO: §c-" + result[2] + " §7(§e" + result[3] + "§7) §7[" + EloTier.of(result[3]).tag() + "§7]");
+                if (EloTier.of(result[3]).max() < EloTier.of(oldLoser).max()) {
+                    Msg.send(loser, "§cTier down! You are now " + EloTier.of(result[3]).tag() + "§c.");
+                }
             }
         }
 

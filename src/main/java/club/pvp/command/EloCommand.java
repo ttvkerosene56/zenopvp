@@ -2,6 +2,7 @@ package club.pvp.command;
 
 import club.pvp.ZenoPvPPlugin;
 import club.pvp.kit.Kit;
+import club.pvp.ranked.EloTier;
 import club.pvp.util.Msg;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -69,7 +70,9 @@ public final class EloCommand implements CommandExecutor, TabCompleter {
             for (Map.Entry<UUID, Integer> entry : top) {
                 OfflinePlayer player = Bukkit.getOfflinePlayer(entry.getKey());
                 String name = player.getName() != null ? player.getName() : "?";
-                Msg.send(sender, "§e" + place + ". §f" + name + " §7- §b" + entry.getValue());
+                EloTier tier = EloTier.of(entry.getValue());
+                Msg.send(sender, "§e" + place + ". §f" + name + " §7- §b" + entry.getValue()
+                        + " §7[" + tier.tag() + "§7]");
                 place++;
             }
             return true;
@@ -99,7 +102,9 @@ public final class EloCommand implements CommandExecutor, TabCompleter {
                 plugin.elo().rating(target, a.eloKey())));
         Msg.send(viewer, "§6§lELO §7- §e" + name);
         for (Kit kit : kits) {
-            Msg.send(viewer, "§8 - §e" + kit.display() + "§7: §b" + plugin.elo().rating(target, kit.eloKey()));
+            int rating = plugin.elo().rating(target, kit.eloKey());
+            EloTier tier = EloTier.of(rating);
+            Msg.send(viewer, "§8 - §e" + kit.display() + "§7: §b" + rating + " §7[" + tier.tag() + "§7]");
         }
     }
 

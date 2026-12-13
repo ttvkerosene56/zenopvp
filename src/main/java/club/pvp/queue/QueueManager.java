@@ -6,6 +6,7 @@ import club.pvp.kit.KitCategory;
 import club.pvp.kit.KitManager;
 import club.pvp.menu.KitLayout;
 import club.pvp.menu.Menu;
+import club.pvp.ranked.EloTier;
 import club.pvp.util.Items;
 import club.pvp.util.Msg;
 import org.bukkit.Bukkit;
@@ -199,12 +200,15 @@ public final class QueueManager {
             lore.add("§cTemporarily disabled");
         } else {
             int active = poolQueued(rankOn ? rankedQueue : soloQueue, rankOn ? "cart" : kit.name());
-            lore.add("§a● §f" + active + " §7active players");
             if (rankOn) {
+                int rating = plugin.elo().rating(player.getUniqueId(), "cart");
+                EloTier tier = EloTier.of(rating);
+                lore.add("§7Tier: " + tier.tag() + " §8(§b" + rating + " ELO§8)");
                 lore.add("§7Tier auto: §bLT §7under 1500, §bHT §7at 1500+");
             } else {
                 lore.add("§7Right-click to switch kit");
             }
+            lore.add("§a● §f" + active + " §7active players");
         }
         meta.setLore(lore);
         icon.setItemMeta(meta);
@@ -238,7 +242,15 @@ public final class QueueManager {
         String key = rankOn ? kit.eloKey() : kit.name();
         boolean queuedByMe = mine != null && mine.stream().anyMatch(k -> k.equalsIgnoreCase(key));
         meta.setDisplayName("§f" + kit.display() + (queuedByMe ? " §1(Queued)" : ""));
-        meta.setLore(List.of("§a● §f" + poolQueued(rankOn ? rankedQueue : soloQueue, key) + " §7active players"));
+        List<String> lore = new ArrayList<>();
+        if (rankOn) {
+            int rating = plugin.elo().rating(player.getUniqueId(), kit.eloKey());
+            EloTier tier = EloTier.of(rating);
+            lore.add("§7Tier: " + tier.tag() + " §8(§b" + rating + " ELO§8)");
+            lore.add("§7Match range: §b±150 ELO");
+        }
+        lore.add("§a● §f" + poolQueued(rankOn ? rankedQueue : soloQueue, key) + " §7active players");
+        meta.setLore(lore);
         icon.setItemMeta(meta);
         return KitLayout.clean(icon);
     }
@@ -403,6 +415,14 @@ public final class QueueManager {
                 continue;
             }
             if (e.getValue().removeIf(k -> k.equalsIgnoreCase(key))) {
+                if (ranked) {
+                    int mineRating = plugin.elo().rating(player.getUniqueId(), key);
+                    int otherRating = plugin.elo().rating(other.getUniqueId(), key);
+                    if (Math.abs(mineRating - otherRating) > EloTier.MATCH_RANGE) {
+                        e.getValue().add(key);
+                        continue;
+                    }
+                }
                 if (e.getValue().isEmpty()) {
                     pool.remove(e.getKey());
                 }
