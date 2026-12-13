@@ -503,8 +503,10 @@ public final class KitEditorListener implements Listener {
             }
             inv.setItem(row + 1, pieceItem);
         }
-        inv.setItem(row + 3, trimItem("§d" + names[piece] + " Pattern",
-                trims[piece * 2] >= 0 ? Cosmetics.PATTERNS.get(trims[piece * 2]).name() : "None"));
+        Cosmetics.TrimPatternChoice patternChoice =
+                trims[piece * 2] >= 0 && trims[piece * 2] < Cosmetics.PATTERNS.size()
+                        ? Cosmetics.PATTERNS.get(trims[piece * 2]) : null;
+        inv.setItem(row + 3, trimItem("§d" + names[piece] + " Pattern", patternChoice));
         if (trims[piece * 2 + 1] >= 0 && trims[piece * 2 + 1] < Cosmetics.MATERIALS.size()) {
             inv.setItem(row + 5, materialItem(Cosmetics.MATERIALS.get(trims[piece * 2 + 1]),
                     Cosmetics.MATERIALS.get(trims[piece * 2 + 1]).name()));
@@ -520,9 +522,20 @@ public final class KitEditorListener implements Listener {
         return current - 1 < -1 ? size - 1 : current - 1;
     }
 
-    private ItemStack trimItem(String label, String value) {
-        return Items.build(Material.PAPER, label + "§7: §e" + value,
+    private ItemStack trimItem(String label, Cosmetics.TrimPatternChoice choice) {
+        Material icon = choice != null ? patternTemplate(choice.name()) : Material.GRAY_DYE;
+        String value = choice != null ? choice.name() : "None";
+        return Items.build(icon, label + "§7: §e" + value,
                 List.of("§eLeft-click: next, right-click: previous"), null, null);
+    }
+
+    private Material patternTemplate(String patternName) {
+        try {
+            return Material.valueOf(patternName.toUpperCase(java.util.Locale.ROOT)
+                    + "_ARMOR_TRIM_SMITHING_TEMPLATE");
+        } catch (IllegalArgumentException e) {
+            return Material.PAPER;
+        }
     }
 
     private ItemStack materialItem(Cosmetics.TrimMaterialChoice choice, String value) {
