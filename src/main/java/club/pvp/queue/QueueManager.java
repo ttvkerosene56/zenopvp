@@ -43,12 +43,16 @@ public final class QueueManager {
     private final ZenoPvPPlugin plugin;
     private final Map<UUID, List<String>> soloQueue = new HashMap<>();
     private final Map<UUID, List<String>> rankedQueue = new HashMap<>();
+    private final Map<UUID, Map<String, Long>> soloJoinedAt = new HashMap<>();
+    private final Map<UUID, Map<String, Long>> rankedJoinedAt = new HashMap<>();
     private final Map<UUID, Integer> pageView = new HashMap<>();
     private final Map<UUID, Boolean> cartHigh = new HashMap<>();
     private static final int CART_HT_ELO = 1500;
 
     public QueueManager(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
+        Bukkit.getScheduler().runTaskTimer(plugin, this::rankedMatchmake, 100L, 100L);
+        Bukkit.getScheduler().runTaskTimer(plugin, this::queueFeedback, 20L, 20L);
     }
 
     public boolean isQueued(UUID player) {
@@ -65,9 +69,15 @@ public final class QueueManager {
         return kits != null && !kits.isEmpty();
     }
 
+    public boolean isRankedQueued(UUID player) {
+        return hasQueues(rankedQueue, player);
+    }
+
     public void leaveAll(UUID playerId) {
         soloQueue.remove(playerId);
         rankedQueue.remove(playerId);
+        soloJoinedAt.remove(playerId);
+        rankedJoinedAt.remove(playerId);
     }
 
     public void onQueueItem(Player player) {
@@ -253,7 +263,7 @@ public final class QueueManager {
             int rating = plugin.elo().rating(player.getUniqueId(), kit.eloKey());
             EloTier tier = EloTier.of(rating);
             lore.add("§7Tier: " + tier.tag() + " §8(§b" + rating + " ELO§8)");
-            lore.add("§7Match range: §b±150 ELO");
+            lore.add("§7Match range: §b±150 ELO §8(widens while queued)");
             if (plugin.elo().isPlacement(player.getUniqueId(), kit.eloKey())) {
                 lore.add("§7Placements: §f" + plugin.elo().placementsDone(player.getUniqueId(), kit.eloKey())
                         + "§7/§f" + EloManager.PLACEMENT_MATCHES);
@@ -413,6 +423,7 @@ public final class QueueManager {
             if (mine.isEmpty()) {
                 pool.remove(player.getUniqueId());
             }
+            unmarkJoined(ranked ? rankedJoinedAt : soloJoinedAt, player.getUniqueId(), key);
             Msg.send(player, "§eYou left the §6" + label + "§e queue.");
             return;
         }
@@ -436,17 +447,31 @@ public final class QueueManager {
                 if (e.getValue().isEmpty()) {
                     pool.remove(e.getKey());
                 }
+                unmarkJoined(ranked ? rankedJoinedAt : soloJoinedAt, e.getKey(), key);
                 startMatch(List.of(player.getUniqueId()), List.of(other.getUniqueId()), kit, ranked);
                 return;
             }
         }
         mine.add(key);
+        markJoined(ranked ? rankedJoinedAt : soloJoinedAt, player.getUniqueId(), key);
         Msg.send(player, "§7Queued for §e" + label + "§7 (" + mine.size()
                 + " queue" + (mine.size() == 1 ? "" : "s") + "). Waiting for an opponent...");
         plugin.friends().notifyQueue(player, label);
     }
 
     private void startMatch(List<UUID> teamA, List<UUID> teamB, Kit kit, boolean ranked) {
+        for (UUID id : teamA) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) {
+                Msg.actionBar(p, "");
+            }
+        }
+        for (UUID id : teamB) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) {
+                Msg.actionBar(p, "");
+            }
+        }
         if (!plugin.matches().startMatch(List.of(teamA, teamB), kit, ranked)) {
             for (UUID id : teamA) {
                 Player p = Bukkit.getPlayer(id);
@@ -461,6 +486,185 @@ public final class QueueManager {
                 }
             }
         }
+    }
+
+    private void rankedMatchmake() {
+        long now = System.currentTimeMillis();
+        for (String key : rankedKeys()) {
+            UUID[] pair;
+            while ((pair = findRankedPair(key, now)) != null) {
+                Player a = Bukkit.getPlayer(pair[0]);
+                Kit kit = a == null ? null : resolveRankedKit(a, key);
+                if (kit == null) {
+                    break;
+                }
+                removeQueued(rankedQueue, pair[0], key);
+                removeQueued(rankedQueue, pair[1], key);
+                unmarkJoined(rankedJoinedAt, pair[0], key);
+                unmarkJoined(rankedJoinedAt, pair[1], key);
+                startMatch(List.of(pair[0]), List.of(pair[1]), kit, true);
+            }
+        }
+    }
+
+    private UUID[] findRankedPair(String key, long now) {
+        List<UUID> queued = new ArrayList<>();
+        for (Map.Entry<UUID, List<String>> e : rankedQueue.entrySet()) {
+            if (containsKey(e.getValue(), key) && isOnline(e.getKey())) {
+                queued.add(e.getKey());
+            }
+        }
+        queued.sort((a, b) -> Long.compare(joinedAt(rankedJoinedAt, b, key), joinedAt(rankedJoinedAt, a, key)));
+        for (int i = 0; i < queued.size(); i++) {
+            for (int j = i + 1; j < queued.size(); j++) {
+                UUID a = queued.get(i);
+                UUID b = queued.get(j);
+                int diff = Math.abs(plugin.elo().rating(a, key) - plugin.elo().rating(b, key));
+                int range = Math.min(currentRange(a, key, now), currentRange(b, key, now));
+                if (diff <= range) {
+                    return new UUID[]{a, b};
+                }
+            }
+        }
+        return null;
+    }
+
+    private int currentRange(UUID id, String key, long now) {
+        long at = joinedAt(rankedJoinedAt, id, key);
+        if (at <= 0) {
+            at = now;
+        }
+        return EloTier.matchRange(at, now);
+    }
+
+    private Kit resolveRankedKit(Player player, String key) {
+        if (key.equalsIgnoreCase("cart")) {
+            return plugin.kits().get(plugin.elo().rating(player.getUniqueId(), "cart") >= CART_HT_ELO
+                    ? "sub:cartht" : "sub:cartlt");
+        }
+        return plugin.kits().get(key);
+    }
+
+    private Set<String> rankedKeys() {
+        Set<String> keys = new HashSet<>();
+        for (List<String> kits : rankedQueue.values()) {
+            for (String k : kits) {
+                keys.add(k.toLowerCase(Locale.ROOT));
+            }
+        }
+        return keys;
+    }
+
+    private void queueFeedback() {
+        long now = System.currentTimeMillis();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            UUID id = player.getUniqueId();
+            List<String> parts = new ArrayList<>();
+            String ranked = feedbackSegment(rankedQueue, rankedJoinedAt, id, true, now);
+            if (ranked != null) {
+                parts.add(ranked);
+            }
+            String solo = feedbackSegment(soloQueue, soloJoinedAt, id, false, now);
+            if (solo != null) {
+                parts.add(solo);
+            }
+            if (!parts.isEmpty()) {
+                Msg.actionBar(player, String.join(" §8| ", parts));
+            }
+        }
+    }
+
+    private String feedbackSegment(Map<UUID, List<String>> pool, Map<UUID, Map<String, Long>> times,
+                                   UUID id, boolean ranked, long now) {
+        List<String> kits = pool.get(id);
+        if (kits == null || kits.isEmpty()) {
+            return null;
+        }
+        String oldestKey = null;
+        long oldest = Long.MAX_VALUE;
+        for (String k : kits) {
+            long at = joinedAt(times, id, k);
+            if (at <= 0) {
+                at = now;
+            }
+            if (at < oldest) {
+                oldest = at;
+                oldestKey = k;
+            }
+        }
+        String label = oldestKey;
+        if (oldestKey.equalsIgnoreCase("cart")) {
+            label = "Cart";
+        } else {
+            Kit kit = plugin.kits().get(oldestKey);
+            if (kit != null) {
+                label = kit.display();
+            }
+        }
+        String wait = formatWait(now - oldest);
+        if (ranked) {
+            return "§6Ranked §8» §e" + label + " §7· §f" + wait
+                    + " §8· §7range §b±" + currentRange(id, oldestKey, now);
+        }
+        return "§eQueue §8» §e" + label + " §7· §f" + wait;
+    }
+
+    private String formatWait(long millis) {
+        long seconds = Math.max(0L, millis / 1000);
+        return seconds / 60 + ":" + String.format("%02d", seconds % 60);
+    }
+
+    private void markJoined(Map<UUID, Map<String, Long>> times, UUID id, String key) {
+        times.computeIfAbsent(id, k -> new HashMap<>()).put(key, System.currentTimeMillis());
+    }
+
+    private void unmarkJoined(Map<UUID, Map<String, Long>> times, UUID id, String key) {
+        Map<String, Long> mine = times.get(id);
+        if (mine == null) {
+            return;
+        }
+        mine.keySet().removeIf(k -> k.equalsIgnoreCase(key));
+        if (mine.isEmpty()) {
+            times.remove(id);
+        }
+    }
+
+    private long joinedAt(Map<UUID, Map<String, Long>> times, UUID id, String key) {
+        Map<String, Long> mine = times.get(id);
+        if (mine == null) {
+            return 0L;
+        }
+        for (Map.Entry<String, Long> e : mine.entrySet()) {
+            if (e.getKey().equalsIgnoreCase(key)) {
+                return e.getValue();
+            }
+        }
+        return 0L;
+    }
+
+    private boolean containsKey(List<String> kits, String key) {
+        for (String k : kits) {
+            if (k.equalsIgnoreCase(key)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void removeQueued(Map<UUID, List<String>> pool, UUID id, String key) {
+        List<String> kits = pool.get(id);
+        if (kits == null) {
+            return;
+        }
+        kits.removeIf(k -> k.equalsIgnoreCase(key));
+        if (kits.isEmpty()) {
+            pool.remove(id);
+        }
+    }
+
+    private boolean isOnline(UUID id) {
+        Player p = Bukkit.getPlayer(id);
+        return p != null && p.isOnline();
     }
 
     public ItemStack rankedQueueItem() {
