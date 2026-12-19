@@ -406,7 +406,7 @@ public final class QueueManager {
     }
 
     public void toggleQueue(Player player, Kit kit, boolean ranked) {
-        if (plugin.matches().get(player.getUniqueId()) != null) {
+        if (plugin.matches().isBusy(player.getUniqueId())) {
             Msg.send(player, "§cYou are already in a match!");
             return;
         }
@@ -432,7 +432,7 @@ public final class QueueManager {
                 continue;
             }
             Player other = Bukkit.getPlayer(e.getKey());
-            if (other == null || !other.isOnline()) {
+            if (other == null || !other.isOnline() || plugin.matches().isBusy(e.getKey())) {
                 continue;
             }
             if (e.getValue().removeIf(k -> k.equalsIgnoreCase(key))) {
@@ -510,7 +510,8 @@ public final class QueueManager {
     private UUID[] findRankedPair(String key, long now) {
         List<UUID> queued = new ArrayList<>();
         for (Map.Entry<UUID, List<String>> e : rankedQueue.entrySet()) {
-            if (containsKey(e.getValue(), key) && isOnline(e.getKey())) {
+            if (containsKey(e.getValue(), key) && isOnline(e.getKey())
+                    && !plugin.matches().isBusy(e.getKey())) {
                 queued.add(e.getKey());
             }
         }

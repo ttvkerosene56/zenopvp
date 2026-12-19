@@ -84,6 +84,10 @@ public final class MatchManager {
         return byPlayer.get(player);
     }
 
+    public boolean isBusy(UUID id) {
+        return byPlayer.containsKey(id) || pending.contains(id);
+    }
+
     public List<String> spectateTargets(Player viewer) {
         List<String> names = new ArrayList<>();
         for (Match match : matches) {
@@ -221,9 +225,11 @@ public final class MatchManager {
         for (List<UUID> team : teams) {
             for (UUID id : team) {
                 pending.add(id);
+                plugin.queues().leaveAll(id);
                 Player p = Bukkit.getPlayer(id);
                 if (p != null && p.isOnline()) {
                     p.sendTitle("§fMatch Found", "§7", 5, 50, 10);
+                    p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f);
                     p.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 60, 0, false, false, false));
                 }
             }
@@ -236,6 +242,7 @@ public final class MatchManager {
         for (List<UUID> team : match.teams()) {
             for (UUID id : team) {
                 pending.remove(id);
+                plugin.queues().leaveAll(id);
             }
         }
         if (match.isEnded()) {
@@ -593,7 +600,7 @@ public final class MatchManager {
                         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
                     } else {
                         p.sendTitle("§c§lDEFEAT", "§7Returning to lobby...", 10, 60, 20);
-                        p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 0.8f);
+                        p.playSound(p.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 1f, 1f);
                     }
                     final Player fp = p;
                     Bukkit.getScheduler().runTaskLater(plugin, () -> {
