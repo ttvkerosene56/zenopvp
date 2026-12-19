@@ -5,6 +5,8 @@ import org.bukkit.World;
 
 public final class ArenaInstance {
 
+    private static final int CENTER_SPAWN_OFFSET = 7;
+
     private final ArenaTemplate template;
     private final int slot;
     private final int dx, dy, dz;
@@ -24,11 +26,30 @@ public final class ArenaInstance {
     public int dz() { return dz; }
 
     public Location spawnA() {
+        if (useCenterSpawns()) {
+            return centerSpawn(CENTER_SPAWN_OFFSET);
+        }
         return dropSpawn(template.spawnA().clone().add(dx, dy, dz));
     }
 
     public Location spawnB() {
+        if (useCenterSpawns()) {
+            return centerSpawn(-CENTER_SPAWN_OFFSET);
+        }
         return dropSpawn(template.spawnB().clone().add(dx, dy, dz));
+    }
+
+    private boolean useCenterSpawns() {
+        return template.type() == ArenaType.NORMAL && template.schematic() == null;
+    }
+
+    private Location centerSpawn(int offset) {
+        int cx = (template.minX() + template.maxX()) / 2;
+        int cz = (template.minZ() + template.maxZ()) / 2;
+        boolean alongX = template.sizeX() >= template.sizeZ();
+        int x = alongX ? cx + offset : cx;
+        int z = alongX ? cz : cz + offset;
+        return new Location(world(), x + dx, template.minY() + dy, z + dz);
     }
 
     private Location dropSpawn(Location location) {
