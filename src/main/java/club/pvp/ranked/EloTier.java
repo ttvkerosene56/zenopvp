@@ -11,6 +11,14 @@ public enum EloTier {
     DIAMOND(1500, Integer.MAX_VALUE, "b");
 
     public static final int MATCH_RANGE = 150;
+    public static final int RANGE_STEP = 25;
+    public static final long RANGE_STEP_MILLIS = 30_000L;
+    public static final int MAX_MATCH_RANGE = 600;
+
+    public static int matchRange(long joinedAtMillis, long nowMillis) {
+        long steps = Math.max(0L, (nowMillis - joinedAtMillis) / RANGE_STEP_MILLIS);
+        return (int) Math.min(MAX_MATCH_RANGE, MATCH_RANGE + steps * RANGE_STEP);
+    }
 
     private final int min;
     private final int max;

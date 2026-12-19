@@ -26,6 +26,8 @@ PvP practice plugin for **Paper 1.21.11** (Java 21). Produces `ZenoPvP.jar`.
 - `/duel <ign>` opens the gamemode picker — right-click a kit to type a custom first-to count (up to 100) in an anvil
 - Duel requests arrive in chat with clickable green **Accept** / red **Deny** buttons
 - Ranked queue (golden sword lobby item) with per-kit ELO (default 1000, K=32, floor 100)
+- Ranked match range starts at ±150 ELO and widens the longer you wait (+25 every 30s, max ±600; both players' ranges must cover the gap)
+- Action bar shows queue wait time and your current match range; /leave requires a second confirmation within 15s while in ranked
 
 ### Parties
 - Goat horn creates a party, transforms into a lectern manager
