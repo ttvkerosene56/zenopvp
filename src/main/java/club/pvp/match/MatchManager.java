@@ -4,6 +4,7 @@ import club.pvp.ZenoPvPPlugin;
 import club.pvp.arena.ArenaInstance;
 import club.pvp.kit.Kit;
 import club.pvp.kit.KitEditing;
+import club.pvp.ranked.EloManager;
 import club.pvp.ranked.EloTier;
 import club.pvp.util.Msg;
 import org.bukkit.Bukkit;
@@ -22,6 +23,9 @@ import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scheduler.BukkitTask;
+import net.md_5.bungee.api.chat.ClickEvent;
+import net.md_5.bungee.api.chat.HoverEvent;
+import net.md_5.bungee.api.chat.TextComponent;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -38,10 +42,17 @@ public final class MatchManager {
     private final List<Match> matches = new ArrayList<>();
     private final List<EndListener> endListeners = new ArrayList<>();
     private final Set<UUID> pending = new HashSet<>();
+    private final Map<UUID, List<Long>> recentKills = new HashMap<>();
+    private final Map<UUID, LastMatch> lastMatches = new HashMap<>();
 
     public interface EndListener {
         void onMatchEnd(Match match, int winnerTeam);
     }
+
+    public record LastMatch(String kitName, boolean ranked) {
+    }
+
+    private static final long MULTI_KILL_WINDOW_MILLIS = 10_000L;
 
     public void addEndListener(EndListener listener) {
         endListeners.add(listener);
@@ -372,10 +383,17 @@ public final class MatchManager {
         }
         match.markDead(player.getUniqueId());
         Player killer = player.getKiller();
+        boolean assisted = killer != null && !killer.getUniqueId().equals(player.getUniqueId());
         if (killer != null) {
             plugin.stats().addKill(killer.getUniqueId());
         }
         plugin.stats().addDeath(player.getUniqueId());
+        if (assisted) {
+            broadcast(match, "§c" + player.getName() + " §7was eliminated by §c" + killer.getName());
+            multiKill(killer);
+        } else {
+            broadcast(match, "§c" + player.getName() + " §7died");
+        }
         final Match m = match;
         final UUID id = player.getUniqueId();
         plugin.getServer().getScheduler().runTask(plugin, () -> {
@@ -398,6 +416,24 @@ public final class MatchManager {
                 checkElimination(m);
             }
         });
+    }
+
+    private void multiKill(Player killer) {
+        long now = System.currentTimeMillis();
+        List<Long> times = recentKills.computeIfAbsent(killer.getUniqueId(), k -> new ArrayList<>());
+        times.removeIf(t -> now - t > MULTI_KILL_WINDOW_MILLIS);
+        times.add(now);
+        if (times.size() == 2) {
+            killer.sendTitle("§e§lDOUBLE KILL", "§7", 5, 40, 10);
+        } else if (times.size() == 3) {
+            killer.sendTitle("§6§lTRIPLE KILL", "§7", 5, 40, 10);
+        } else if (times.size() >= 4) {
+            killer.sendTitle("§c§lMULTI KILL x" + times.size(), "§7", 5, 40, 10);
+        }
+    }
+
+    public LastMatch lastMatch(UUID player) {
+        return lastMatches.get(player);
     }
 
     public void forfeit(Player player) {
@@ -602,6 +638,8 @@ public final class MatchManager {
             String eloKey = match.kit().eloKey();
             int oldWinner = plugin.elo().rating(winnerId, eloKey);
             int oldLoser = plugin.elo().rating(loserId, eloKey);
+            boolean winnerPlacement = plugin.elo().isPlacement(winnerId, eloKey);
+            boolean loserPlacement = plugin.elo().isPlacement(loserId, eloKey);
             int[] result = plugin.elo().applyResult(winnerId, loserId, eloKey);
             Player winner = Bukkit.getPlayer(winnerId);
             Player loser = Bukkit.getPlayer(loserId);
@@ -617,6 +655,29 @@ public final class MatchManager {
                     Msg.send(loser, "§cTier down! You are now " + EloTier.of(result[3]).tag() + "§c.");
                 }
             }
+            if (winnerPlacement && winner != null) {
+                Msg.send(winner, placementMessage(winnerId, eloKey));
+            }
+            if (loserPlacement && loser != null) {
+                Msg.send(loser, placementMessage(loserId, eloKey));
+            }
+        }
+
+        if (match.teams().size() == 2
+                && match.teams().get(0).size() == 1
+                && match.teams().get(1).size() == 1) {
+            UUID a = match.teams().get(0).get(0);
+            UUID b = match.teams().get(1).get(0);
+            LastMatch last = new LastMatch(match.kit().name(), match.isRanked());
+            lastMatches.put(a, last);
+            lastMatches.put(b, last);
+            if (winnerTeam >= 0) {
+                plugin.stats().recordVersus(match.teams().get(winnerTeam).get(0),
+                        match.teams().get(winnerTeam == 0 ? 1 : 0).get(0));
+            } else {
+                plugin.stats().recordDraw(a, b);
+            }
+            sendRematchButtons(match, a, b);
         }
 
         ArenaInstance instance = match.instance();
@@ -624,6 +685,30 @@ public final class MatchManager {
 
         for (EndListener listener : endListeners) {
             listener.onMatchEnd(match, winnerTeam);
+        }
+    }
+
+    private String placementMessage(UUID id, String kit) {
+        int done = plugin.elo().placementsDone(id, kit);
+        if (done >= EloManager.PLACEMENT_MATCHES) {
+            return "§aPlacements complete! §7Your ELO is now official.";
+        }
+        return "§7Placement match §f" + done + "§7/§f" + EloManager.PLACEMENT_MATCHES + "§7 complete.";
+    }
+
+    private void sendRematchButtons(Match match, UUID a, UUID b) {
+        for (UUID id : List.of(a, b)) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null || !p.isOnline()) {
+                continue;
+            }
+            TextComponent button = new TextComponent("§a§n[↻ Rematch]");
+            button.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/rematch"));
+            button.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                    TextComponent.fromLegacyText("§7Queue again for §e" + match.kit().display())));
+            TextComponent message = new TextComponent(Msg.PREFIX + " ");
+            message.addExtra(button);
+            p.spigot().sendMessage(message);
         }
     }
 

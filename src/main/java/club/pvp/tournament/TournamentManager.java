@@ -4,13 +4,19 @@ import club.pvp.ZenoPvPPlugin;
 import club.pvp.kit.Kit;
 import club.pvp.match.Match;
 import club.pvp.match.MatchManager;
+import club.pvp.menu.Menu;
 import club.pvp.util.Msg;
 import net.md_5.bungee.api.chat.ClickEvent;
 import net.md_5.bungee.api.chat.HoverEvent;
 import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayList;
@@ -29,8 +35,10 @@ public final class TournamentManager implements MatchManager.EndListener {
 
     private final ZenoPvPPlugin plugin;
     private final Set<UUID> participants = new LinkedHashSet<>();
-    private final Map<Match, UUID[]> liveMatches = new HashMap<>();
+    private final Map<Match, BracketMatch> liveMatches = new HashMap<>();
     private final List<UUID> advancing = new ArrayList<>();
+    private final List<List<BracketMatch>> bracket = new ArrayList<>();
+    private UUID champion;
     private State state = State.IDLE;
     private Kit kit;
     private String hostName;
@@ -40,6 +48,20 @@ public final class TournamentManager implements MatchManager.EndListener {
     private BukkitTask roundTask;
 
     private enum State { IDLE, JOINING, RUNNING }
+
+    public static final class BracketMatch {
+        private final UUID a;
+        private final UUID b;
+        private UUID winner;
+        private boolean live;
+        private boolean bye;
+        private boolean skipped;
+
+        BracketMatch(UUID a, UUID b) {
+            this.a = a;
+            this.b = b;
+        }
+    }
 
     public TournamentManager(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
@@ -68,6 +90,8 @@ public final class TournamentManager implements MatchManager.EndListener {
         participants.clear();
         advancing.clear();
         liveMatches.clear();
+        bracket.clear();
+        champion = null;
         round = 0;
         broadcastJoinMessage();
     }
@@ -185,11 +209,17 @@ public final class TournamentManager implements MatchManager.EndListener {
             finish(players.get(0));
             return;
         }
+        List<BracketMatch> nodes = new ArrayList<>();
+        bracket.add(nodes);
         broadcast("§eRound " + round + " §7(" + players.size() + " players)");
         for (int i = 0; i < players.size(); i += 2) {
             UUID a = players.get(i);
             UUID b = i + 1 < players.size() ? players.get(i + 1) : null;
+            BracketMatch node = new BracketMatch(a, b);
+            nodes.add(node);
             if (b == null) {
+                node.bye = true;
+                node.winner = a;
                 broadcast("§e" + nameOf(a) + " §7advances with a bye.");
                 advancing.add(a);
                 continue;
@@ -197,21 +227,25 @@ public final class TournamentManager implements MatchManager.EndListener {
             boolean aReady = available(a);
             boolean bReady = available(b);
             if (!aReady && !bReady) {
+                node.skipped = true;
                 broadcast("§7" + nameOf(a) + " and " + nameOf(b) + " are both unavailable — match skipped.");
                 continue;
             }
             if (!aReady) {
+                node.winner = b;
                 broadcast("§e" + nameOf(b) + " §7advances (" + nameOf(a) + " is unavailable).");
                 advancing.add(b);
                 continue;
             }
             if (!bReady) {
+                node.winner = a;
                 broadcast("§e" + nameOf(a) + " §7advances (" + nameOf(b) + " is unavailable).");
                 advancing.add(a);
                 continue;
             }
             if (!plugin.matches().startMatch(new ArrayList<>(List.of(a)), new ArrayList<>(List.of(b)), kit)) {
                 UUID lucky = ThreadLocalRandom.current().nextBoolean() ? a : b;
+                node.winner = lucky;
                 broadcast("§cCould not start " + nameOf(a) + " vs " + nameOf(b) + " — coin flip advances §e"
                         + nameOf(lucky));
                 advancing.add(lucky);
@@ -219,10 +253,12 @@ public final class TournamentManager implements MatchManager.EndListener {
             }
             Match match = plugin.matches().get(a);
             if (match == null) {
+                node.winner = a;
                 advancing.add(a);
                 continue;
             }
-            liveMatches.put(match, new UUID[]{a, b});
+            node.live = true;
+            liveMatches.put(match, node);
         }
         if (liveMatches.isEmpty()) {
             scheduleNextRound();
@@ -234,13 +270,15 @@ public final class TournamentManager implements MatchManager.EndListener {
         if (state != State.RUNNING) {
             return;
         }
-        UUID[] pair = liveMatches.remove(match);
-        if (pair == null) {
+        BracketMatch node = liveMatches.remove(match);
+        if (node == null) {
             return;
         }
+        node.live = false;
         UUID winner = winnerTeam >= 0 && winnerTeam < match.teams().size()
                 ? match.teams().get(winnerTeam).get(0)
-                : pair[ThreadLocalRandom.current().nextInt(2)];
+                : (ThreadLocalRandom.current().nextBoolean() ? node.a : node.b);
+        node.winner = winner;
         advancing.add(winner);
         broadcast("§e" + nameOf(winner) + " §7advances in the tournament!");
         if (liveMatches.isEmpty()) {
@@ -259,8 +297,61 @@ public final class TournamentManager implements MatchManager.EndListener {
     }
 
     private void finish(UUID winner) {
+        champion = winner;
         broadcast("§e" + nameOf(winner) + " §6won the " + kit.display() + " tournament!");
         stop();
+    }
+
+    public void openBracket(Player player) {
+        if (bracket.isEmpty()) {
+            Msg.send(player, "§cNo tournament bracket to show.");
+            return;
+        }
+        String title = champion != null
+                ? "§8Bracket §7- §6" + nameOf(champion) + " §6wins"
+                : "§8Tournament Bracket";
+        Menu menu = new Menu(6, title);
+        int slot = 0;
+        for (int r = 0; r < bracket.size() && slot < 54; r++) {
+            for (BracketMatch node : bracket.get(r)) {
+                if (slot >= 54) {
+                    break;
+                }
+                menu.item(slot++, bracketItem(node, r + 1));
+            }
+        }
+        menu.open(player);
+    }
+
+    private ItemStack bracketItem(BracketMatch node, int roundNumber) {
+        ItemStack item = new ItemStack(Material.PLAYER_HEAD);
+        ItemMeta meta = item.getItemMeta();
+        if (meta instanceof SkullMeta skull) {
+            OfflinePlayer owner = Bukkit.getOfflinePlayer(node.a);
+            if (owner.getName() != null) {
+                skull.setOwningPlayer(owner);
+            }
+        }
+        String aName = nameOf(node.a);
+        meta.setDisplayName(node.b != null
+                ? "§e" + aName + " §7vs §c" + nameOf(node.b)
+                : "§e" + aName + " §7(bye)");
+        List<String> lore = new ArrayList<>();
+        lore.add("§7Round " + roundNumber);
+        if (node.bye) {
+            lore.add("§7Bye — advances");
+        } else if (node.skipped) {
+            lore.add("§cSkipped (both unavailable)");
+        } else if (node.live) {
+            lore.add("§e● Live now");
+        } else if (node.winner != null) {
+            lore.add("§aWinner: §f" + nameOf(node.winner));
+        } else {
+            lore.add("§7Waiting");
+        }
+        meta.setLore(lore);
+        item.setItemMeta(meta);
+        return item;
     }
 
     private void stop() {
