@@ -14,11 +14,14 @@ import java.util.UUID;
 
 public final class EloManager {
 
+    public static final int PLACEMENT_MATCHES = 5;
+
     private final ZenoPvPPlugin plugin;
     private final int defaultRating;
     private final int kFactor;
     private final int minRating;
     private final Map<UUID, Map<String, Integer>> ratings = new HashMap<>();
+    private final Map<UUID, Map<String, Integer>> placements = new HashMap<>();
 
     public EloManager(ZenoPvPPlugin plugin) {
         this.plugin = plugin;
@@ -35,25 +38,50 @@ public final class EloManager {
     private void load() {
         YamlConfiguration cfg = YamlConfiguration.loadConfiguration(file());
         ConfigurationSection root = cfg.getConfigurationSection("players");
-        if (root == null) {
-            return;
+        if (root != null) {
+            for (String key : root.getKeys(false)) {
+                UUID id;
+                try {
+                    id = UUID.fromString(key);
+                } catch (IllegalArgumentException e) {
+                    continue;
+                }
+                ConfigurationSection s = root.getConfigurationSection(key);
+                if (s == null) {
+                    continue;
+                }
+                Map<String, Integer> kits = new HashMap<>();
+                for (String kit : s.getKeys(false)) {
+                    kits.put(kit.toLowerCase(), s.getInt(kit, defaultRating));
+                }
+                ratings.put(id, kits);
+            }
         }
-        for (String key : root.getKeys(false)) {
-            UUID id;
-            try {
-                id = UUID.fromString(key);
-            } catch (IllegalArgumentException e) {
-                continue;
+        ConfigurationSection placed = cfg.getConfigurationSection("placements");
+        if (placed != null) {
+            for (String key : placed.getKeys(false)) {
+                UUID id;
+                try {
+                    id = UUID.fromString(key);
+                } catch (IllegalArgumentException e) {
+                    continue;
+                }
+                ConfigurationSection s = placed.getConfigurationSection(key);
+                if (s == null) {
+                    continue;
+                }
+                Map<String, Integer> kits = new HashMap<>();
+                for (String kit : s.getKeys(false)) {
+                    kits.put(kit.toLowerCase(), s.getInt(kit, 0));
+                }
+                placements.put(id, kits);
             }
-            ConfigurationSection s = root.getConfigurationSection(key);
-            if (s == null) {
-                continue;
+        }
+        for (Map.Entry<UUID, Map<String, Integer>> e : ratings.entrySet()) {
+            Map<String, Integer> done = placements.computeIfAbsent(e.getKey(), k -> new HashMap<>());
+            for (String kit : e.getValue().keySet()) {
+                done.putIfAbsent(kit, PLACEMENT_MATCHES);
             }
-            Map<String, Integer> kits = new HashMap<>();
-            for (String kit : s.getKeys(false)) {
-                kits.put(kit.toLowerCase(), s.getInt(kit, defaultRating));
-            }
-            ratings.put(id, kits);
         }
     }
 
@@ -62,6 +90,11 @@ public final class EloManager {
         for (Map.Entry<UUID, Map<String, Integer>> e : ratings.entrySet()) {
             for (Map.Entry<String, Integer> kit : e.getValue().entrySet()) {
                 cfg.set("players." + e.getKey() + "." + kit.getKey(), kit.getValue());
+            }
+        }
+        for (Map.Entry<UUID, Map<String, Integer>> e : placements.entrySet()) {
+            for (Map.Entry<String, Integer> kit : e.getValue().entrySet()) {
+                cfg.set("placements." + e.getKey() + "." + kit.getKey(), kit.getValue());
             }
         }
         try {
@@ -97,16 +130,40 @@ public final class EloManager {
         save();
     }
 
+    public boolean isPlacement(UUID player, String kit) {
+        return placementsDone(player, kit) < PLACEMENT_MATCHES;
+    }
+
+    public int placementsDone(UUID player, String kit) {
+        Map<String, Integer> kits = placements.get(player);
+        if (kits == null) {
+            return 0;
+        }
+        return kits.getOrDefault(kit.toLowerCase(), 0);
+    }
+
+    private void incrementPlacement(UUID player, String kit) {
+        placements.computeIfAbsent(player, k -> new HashMap<>())
+                .merge(kit.toLowerCase(), 1, Integer::sum);
+    }
+
     public int[] applyResult(UUID winner, UUID loser, String kit) {
+        boolean placement = isPlacement(winner, kit) || isPlacement(loser, kit);
         double rw = rating(winner, kit);
         double rl = rating(loser, kit);
         double expected = 1.0 / (1.0 + Math.pow(10, (rl - rw) / 400.0));
-        int delta = (int) Math.round(kFactor * (1.0 - expected));
+        int delta = (int) Math.round((placement ? kFactor * 2 : kFactor) * (1.0 - expected));
         if (delta < 1) {
             delta = 1;
         }
         int newWinner = Math.max(minRating, (int) Math.round(rw) + delta);
         int newLoser = Math.max(minRating, (int) Math.round(rl) - delta);
+        if (isPlacement(winner, kit)) {
+            incrementPlacement(winner, kit);
+        }
+        if (isPlacement(loser, kit)) {
+            incrementPlacement(loser, kit);
+        }
         setRating(winner, kit, newWinner);
         setRating(loser, kit, newLoser);
         return new int[]{newWinner - (int) rw, newWinner, (int) rl - newLoser, newLoser};

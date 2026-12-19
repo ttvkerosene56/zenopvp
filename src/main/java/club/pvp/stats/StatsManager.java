@@ -61,6 +61,28 @@ public final class StatsManager {
         return get(player, "losses");
     }
 
+    public void recordVersus(UUID winner, UUID loser) {
+        add(winner, "h2h." + loser + ".wins");
+        add(loser, "h2h." + winner + ".losses");
+    }
+
+    public void recordDraw(UUID a, UUID b) {
+        add(a, "h2h." + b + ".draws");
+        add(b, "h2h." + a + ".draws");
+    }
+
+    public int h2hWins(UUID player, UUID other) {
+        return get(player, "h2h." + other + ".wins");
+    }
+
+    public int h2hLosses(UUID player, UUID other) {
+        return get(player, "h2h." + other + ".losses");
+    }
+
+    public int h2hDraws(UUID player, UUID other) {
+        return get(player, "h2h." + other + ".draws");
+    }
+
     private void save() {
         try {
             cfg.save(file);

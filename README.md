@@ -28,6 +28,9 @@ PvP practice plugin for **Paper 1.21.11** (Java 21). Produces `ZenoPvP.jar`.
 - Ranked queue (golden sword lobby item) with per-kit ELO (default 1000, K=32, floor 100)
 - Ranked match range starts at ±150 ELO and widens the longer you wait (+25 every 30s, max ±600; both players' ranges must cover the gap)
 - Action bar shows queue wait time and your current match range; /leave requires a second confirmation within 15s while in ranked
+- New players play **5 placement matches** per gamemode (double K-factor) before their ELO is official; progress shows in the queue menu
+- After every 1v1 match, a clickable **[Rematch]** button re-queues you for the same gamemode (ranked stays ranked)
+- Kill feed in chat plus Double/Triple/Multi-kill titles during matches
 
 ### Parties
 - Goat horn creates a party, transforms into a lectern manager
@@ -40,7 +43,9 @@ PvP practice plugin for **Paper 1.21.11** (Java 21). Produces `ZenoPvP.jar`.
 - Light-blue chat name (ops get purple + bold)
 
 ### Misc
-- `/stats` and `/stats <ign>` GUI with kills, deaths, wins, losses, per-kit ELO and recent match history
+- `/stats` and `/stats <ign>` GUI with kills, deaths, wins, losses, per-kit ELO, head-to-head record vs that player and recent match history
+- `/friend <add|remove|list>` — persistent friends list with online/queueing status and one-click party invites; friends get pinged when you queue
+- `/tournament bracket` — visual tournament bracket GUI with live match status and winners (winners auto-advance each round)
 - `/elo` for your ratings, `/elo <player>`, `/elo top <gamemode>` for the leaderboard
 - Protected lobby region (`/zenopvp lobbypos1/2`) with snapshot & chunked restore (`/zenopvp lobbybackup`, `/zenopvp lobbyrestore`)
 - Automatic server tuning: daylight/weather frozen, mob spawning off, attribute swapping re-enabled, admin command broadcasts hidden

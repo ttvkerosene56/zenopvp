@@ -79,6 +79,13 @@ public final class StatsCommand implements CommandExecutor, org.bukkit.command.T
         menu.item(16, named(Material.REDSTONE_BLOCK, "§4§lLosses",
                 List.of("§7Losses: §e" + plugin.stats().losses(target))));
         menu.item(22, eloItem(target));
+        if (!target.equals(viewer.getUniqueId())) {
+            menu.item(23, named(Material.IRON_SWORD, "§e§lvs " + name, List.of(
+                    "§7Head-to-head record:",
+                    "§aWins: §e" + plugin.stats().h2hWins(viewer.getUniqueId(), target),
+                    "§cLosses: §e" + plugin.stats().h2hLosses(viewer.getUniqueId(), target),
+                    "§7Draws: §e" + plugin.stats().h2hDraws(viewer.getUniqueId(), target))));
+        }
         menu.open(viewer);
     }
 

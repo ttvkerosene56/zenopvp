@@ -45,3 +45,9 @@ commands:
   spectate:
     description: Spectate a running match
     usage: /spectate <ign>
+  rematch:
+    description: Queue again for the same gamemode as your last 1v1 match
+    usage: /rematch
+  friend:
+    description: Manage your friends list
+    usage: /friend <add|remove|list> [player]

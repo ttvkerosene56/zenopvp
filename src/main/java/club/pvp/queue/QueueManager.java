@@ -6,6 +6,7 @@ import club.pvp.kit.KitCategory;
 import club.pvp.kit.KitManager;
 import club.pvp.menu.KitLayout;
 import club.pvp.menu.Menu;
+import club.pvp.ranked.EloManager;
 import club.pvp.ranked.EloTier;
 import club.pvp.util.Items;
 import club.pvp.util.Msg;
@@ -56,6 +57,11 @@ public final class QueueManager {
 
     public boolean isQueued(UUID player) {
         return hasQueues(soloQueue, player) || hasQueues(rankedQueue, player);
+    }
+
+    public boolean isQueuedFor(UUID player, String key, boolean ranked) {
+        List<String> kits = (ranked ? rankedQueue : soloQueue).get(player);
+        return kits != null && kits.stream().anyMatch(k -> k.equalsIgnoreCase(key));
     }
 
     private boolean hasQueues(Map<UUID, List<String>> pool, UUID player) {
@@ -258,6 +264,10 @@ public final class QueueManager {
             EloTier tier = EloTier.of(rating);
             lore.add("§7Tier: " + tier.tag() + " §8(§b" + rating + " ELO§8)");
             lore.add("§7Match range: §b±150 ELO §8(widens while queued)");
+            if (plugin.elo().isPlacement(player.getUniqueId(), kit.eloKey())) {
+                lore.add("§7Placements: §f" + plugin.elo().placementsDone(player.getUniqueId(), kit.eloKey())
+                        + "§7/§f" + EloManager.PLACEMENT_MATCHES);
+            }
         }
         lore.add("§a● §f" + poolQueued(rankOn ? rankedQueue : soloQueue, key) + " §7active players");
         meta.setLore(lore);
@@ -446,6 +456,7 @@ public final class QueueManager {
         markJoined(ranked ? rankedJoinedAt : soloJoinedAt, player.getUniqueId(), key);
         Msg.send(player, "§7Queued for §e" + label + "§7 (" + mine.size()
                 + " queue" + (mine.size() == 1 ? "" : "s") + "). Waiting for an opponent...");
+        plugin.friends().notifyQueue(player, label);
     }
 
     private void startMatch(List<UUID> teamA, List<UUID> teamB, Kit kit, boolean ranked) {

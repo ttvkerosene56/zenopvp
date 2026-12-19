@@ -3,12 +3,14 @@ package club.pvp;
 import club.pvp.arena.ArenaManager;
 import club.pvp.command.CosmeticsCommand;
 import club.pvp.command.DiscordCommand;
+import club.pvp.command.FriendCommand;
 import club.pvp.command.DuelCommand;
 import club.pvp.command.EloCommand;
 import club.pvp.command.LeaveCommand;
 import club.pvp.command.ZenoPvPCommand;
 import club.pvp.command.StatsCommand;
 import club.pvp.duel.DuelManager;
+import club.pvp.friend.FriendManager;
 import club.pvp.kit.KitEditorListener;
 import club.pvp.kit.KitManager;
 import club.pvp.listener.AdvancementListener;
@@ -20,6 +22,7 @@ import club.pvp.lobby.LobbyManager;
 import club.pvp.listener.MatchListener;
 import club.pvp.match.MatchManager;
 import club.pvp.command.PartyCommand;
+import club.pvp.command.RematchCommand;
 import club.pvp.command.SpectateCommand;
 import club.pvp.command.TournamentCommand;
 import club.pvp.party.PartyListener;
@@ -61,6 +64,7 @@ public final class ZenoPvPPlugin extends JavaPlugin {
     private EloManager eloManager;
     private DuelManager duelManager;
     private TournamentManager tournamentManager;
+    private FriendManager friendManager;
 
     @Override
     public void onEnable() {
@@ -85,6 +89,7 @@ public final class ZenoPvPPlugin extends JavaPlugin {
         eloManager = new EloManager(this);
         duelManager = new DuelManager(this);
         tournamentManager = new TournamentManager(this);
+        friendManager = new FriendManager(this);
 
         getServer().getPluginManager().registerEvents(new MenuListener(), this);
         getServer().getPluginManager().registerEvents(new LobbyListener(this), this);
@@ -121,6 +126,12 @@ public final class ZenoPvPPlugin extends JavaPlugin {
         LeaveCommand leaveCommand = new LeaveCommand(this);
         getCommand("leave").setExecutor(leaveCommand);
         getCommand("resign").setExecutor(leaveCommand);
+
+        getCommand("rematch").setExecutor(new RematchCommand(this));
+
+        FriendCommand friendCommand = new FriendCommand(this);
+        getCommand("friend").setExecutor(friendCommand);
+        getCommand("friend").setTabCompleter(friendCommand);
 
         PartyCommand party = new PartyCommand(this);
         PluginCommand pcmd = getCommand("party");
@@ -173,4 +184,5 @@ public final class ZenoPvPPlugin extends JavaPlugin {
     public EloManager elo() { return eloManager; }
     public DuelManager duels() { return duelManager; }
     public TournamentManager tournaments() { return tournamentManager; }
+    public FriendManager friends() { return friendManager; }
 }
