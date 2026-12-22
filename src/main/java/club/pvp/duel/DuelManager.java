@@ -13,14 +13,17 @@ import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.inventory.PrepareAnvilEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.AnvilInventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -156,11 +159,18 @@ public final class DuelManager implements Listener {
                     || !(event.getInventory() instanceof AnvilInventory anvil)) {
                 return;
             }
-            String text = anvil.getRenameText();
+            String text = null;
+            ItemStack result = event.getCurrentItem();
+            if (result != null && result.hasItemMeta()) {
+                text = result.getItemMeta().getDisplayName();
+            }
+            if (text == null) {
+                text = anvil.getRenameText();
+            }
             int ft = kit.firstTo();
             if (text != null && !text.isBlank()) {
                 try {
-                    ft = Integer.parseInt(text.trim());
+                    ft = Integer.parseInt(ChatColor.stripColor(text).trim());
                 } catch (NumberFormatException ignored) {
                 }
             }
@@ -169,6 +179,25 @@ public final class DuelManager implements Listener {
             sendRequest(challenger, target, kit, ft);
         });
         menu.open(challenger);
+    }
+
+    @EventHandler
+    public void onPrepareAnvil(PrepareAnvilEvent event) {
+        if (!(event.getInventory().getHolder() instanceof Menu)) {
+            return;
+        }
+        AnvilInventory anvil = event.getInventory();
+        ItemStack input = anvil.getItem(0);
+        if (input == null || input.getType() != Material.NAME_TAG) {
+            return;
+        }
+        String text = anvil.getRenameText();
+        ItemStack result = input.clone();
+        ItemMeta meta = result.getItemMeta();
+        meta.setDisplayName(text == null ? "" : text);
+        result.setItemMeta(meta);
+        event.setResult(result);
+        anvil.setRepairCost(0);
     }
 
     public void sendRequest(Player challenger, Player target, Kit kit, int firstTo) {
