@@ -15,7 +15,7 @@ PvP practice plugin for **Paper 1.21.11** (Java 21). Produces `ZenoPvP.jar`.
 - Unbreakable 2-block-thick walls, 3-block barrier roof, bedrock floor — no pearl glitches
 - Kits are bound to arena types; a kit with no matching template shows as *Temporarily disabled*
 - Schematic arenas (`plugins/ZenoPvP/schematics/*.schem`) are pasted exactly as built — every block is breakable and the map resets after each match
-- Generated **Normal** maps spawn teams exactly **7 blocks either side of the map center** (along the longer horizontal axis) on the ground surface, instead of the template's placed spawn points; Terrain and schematic maps keep their placed spawns
+- **Normal** maps (generated and schematic) spawn teams exactly **7 blocks either side of the map center** (along the longer horizontal axis) on the ground surface, instead of the template's placed spawn points; Terrain maps keep their placed spawns
 
 ### Kits
 - Queue menu with all gamemode icons; click a gamemode to join/leave its queue (multi-queue supported), music disc toggles Normal / Subtiers pages

@@ -40,7 +40,7 @@ public final class ArenaInstance {
     }
 
     private boolean useCenterSpawns() {
-        return template.type() == ArenaType.NORMAL && template.schematic() == null;
+        return template.type() == ArenaType.NORMAL;
     }
 
     private Location centerSpawn(int offset) {
@@ -49,7 +49,15 @@ public final class ArenaInstance {
         boolean alongX = template.sizeX() >= template.sizeZ();
         int x = alongX ? cx + offset : cx;
         int z = alongX ? cz : cz + offset;
-        return new Location(world(), x + dx, template.minY() + dy, z + dz);
+        int y = template.minY();
+        if (template.schematic() != null) {
+            int surface = template.schematic().surfaceY(x - template.minX(), z - template.minZ());
+            if (surface < 0) {
+                surface = template.schematic().floorLevel();
+            }
+            y += Math.max(0, surface);
+        }
+        return new Location(world(), x + dx, y + dy, z + dz);
     }
 
     private Location dropSpawn(Location location) {
